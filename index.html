@@ -2503,12 +2503,6 @@
             }
         }
 
-        // Restore local session on startup if present
-        (function restoreLocalSession() {
-            try {
-                const raw = localStorage.getItem(LOCAL_SESSION_KEY);
-                if (raw) {
-                    const u = JSON.parse(raw);
         // Always start on the login page (do not auto-bypass with a saved local session)
         (function ensureLoginGateOnStart() {
             if (typeof showStartupGate === 'function') {
@@ -2612,7 +2606,14 @@
                 closeAuthModal();
                 return true;
             } catch (err) {
-                const msg = err.message || 'Authentication failed.';
+                let msg = err.message || 'Authentication failed.';
+                if (err.code === 'auth/operation-not-allowed') {
+                    msg = 'Email/Password sign-in is not enabled in Firebase Console (Security → Authentication → Sign-in method → Email/Password → Enable).';
+                } else if (err.code === 'auth/email-already-in-use') {
+                    msg = 'This email is already registered. Please switch to Sign In.';
+                } else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+                    msg = 'Invalid email or password.';
+                }
                 if (fromGate && typeof showGateError === 'function') showGateError(msg);
                 else showAuthError(msg);
                 return false;
