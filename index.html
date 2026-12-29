@@ -1,1 +1,2611 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Mobile App (PWA) Meta Tags for iOS & Android -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SolarTest Pro">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22SolarTest%20Pro%22%2C%22short_name%22%3A%22SolarTest%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%23f59e0b%22%7D">
+    <title>SolarTest Pro — PV Testing Report Generator (Sonel Edition)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        solar: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        },
+                        slatebrand: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* A4 Live Preview Sheet */
+        .a4-page {
+            background: #ffffff;
+            width: 100%;
+            max-width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.14);
+        }
+
+        /* Print Styles for clean A4 PDF export */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm 10mm 12mm 10mm;
+            }
+            body {
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print { display: none !important; }
+            #preview-view { display: block !important; padding: 0 !important; }
+            .a4-page {
+                box-shadow: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border-radius: 0 !important;
+            }
+            .print-avoid-break {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== FULL-SCREEN STARTUP LOGIN GATE ==================== -->
+    <div id="startup-auth-gate" class="no-print fixed inset-0 z-50 bg-slatebrand-900 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-gradient-to-br from-slate-900 to-slate-800 px-6 py-7 text-center text-white">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center mx-auto mb-3 shadow-lg shadow-amber-500/30">
+                    <i data-lucide="sun" class="w-8 h-8 text-slate-900"></i>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-tight">SolarTest Pro</h1>
+                <p class="text-xs text-slate-300 mt-1">PV Testing &amp; Commissioning Report Generator</p>
+                <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">Sonel Edition • Offline-Ready</span>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+                    <button type="button" id="gate-tab-signin" onclick="switchGateTab('signin')" class="flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">Sign In</button>
+                    <button type="button" id="gate-tab-signup" onclick="switchGateTab('signup')" class="flex-1 py-2 rounded-lg text-slate-500 transition">Create Account</button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
+                        <input type="email" id="gate-email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="engineer@company.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                        <input type="password" id="gate-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Minimum 6 characters">
+                    </div>
+                    <p id="gate-error-msg" class="hidden text-xs text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+                    <button type="button" id="gate-submit-btn" onclick="handleGateEmailAuth()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 text-sm font-bold shadow-md transition">Sign In to SolarTest Pro</button>
+                </div>
+                <div class="relative py-1">
+                    <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+                    <div class="relative flex justify-center text-[11px] uppercase"><span class="bg-white px-2 text-slate-400 font-semibold">Or work on site</span></div>
+                </div>
+                <button type="button" onclick="continueOfflineGuest()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center justify-center gap-2">
+                    <i data-lucide="wifi-off" class="w-4 h-4 text-slate-500"></i>
+                    Continue in Offline / Guest Mode
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOP HEADER BAR ==================== -->
+    <header class="no-print sticky top-0 z-40 bg-slatebrand-900 text-white border-b border-slate-700 shadow-lg">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-2.5 gap-2.5">
+                <!-- Brand -->
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md shadow-amber-500/20 flex-shrink-0">
+                            <i data-lucide="sun" class="w-5 h-5 text-slate-900"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight flex items-center gap-2">
+                                SolarTest Pro
+                                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">Sonel Edition</span>
+                            </h1>
+                            <p class="text-[11px] text-slate-400">PV Testing &amp; Commissioning Report Generator</p>
+                        </div>
+                    </div>
+                    <!-- Auto/Manual quick pill on mobile -->
+                    <button onclick="toggleEvalMode()" class="lg:hidden px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-600 bg-slate-800 text-amber-300" id="mobile-eval-badge">
+                        Mode: AUTO
+                    </button>
+                </div>
+
+                <!-- Controls -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <!-- View Mode Switch -->
+                    <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700">
+                        <button id="btn-mode-edit" onclick="switchMode('edit')" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition bg-amber-500 text-slate-900 shadow-sm">
+                            <i data-lucide="clipboard-edit" class="w-3.5 h-3.5"></i>
+                            <span>Edit Mode</span>
+                        </button>
+                        <button id="btn-mode-preview" onclick="switchMode('preview')" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            <span>Live Preview</span>
+                        </button>
+                    </div>
+
+                    <!-- Global Pass/Fail Mode Toggle -->
+                    <button onclick="toggleEvalMode()" id="btn-eval-mode" class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition" title="Toggle between automatic limit evaluation and manual Pass/Fail selection">
+                        <i data-lucide="sliders" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <button onclick="saveDraft(true)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 transition" title="Save draft to browser storage">
+                        <i data-lucide="save" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span class="hidden sm:inline">Save</span>
+                    </button>
+                    <button onclick="openRecordsModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 transition" title="View & manage saved past records">
+                        <i data-lucide="folder-clock" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span class="hidden sm:inline">Past Records</span>
+                    </button>
+                    <button onclick="openAuthModal()" id="btn-auth-header" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 transition" title="Sign in to save records across devices">
+                        <i data-lucide="user-circle" class="w-3.5 h-3.5"></i>
+                        <span id="auth-header-label">Sign In</span>
+                    </button>
+                    <button onclick="openClearModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-rose-900/60 text-slate-200 hover:text-rose-200 border border-slate-600 hover:border-rose-700 transition" title="Clear all form fields">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span class="hidden md:inline">Clear</span>
+                    </button>
+
+                    <!-- Exports -->
+                    <button onclick="exportWordDoc()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition">
+                        <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                        <span>Word (.doc)</span>
+                    </button>
+                    <button onclick="printReport()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-900 shadow-sm transition">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>PDF / Print</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 w-full">
+
+        <!-- ========== EDIT MODE VIEW ========== -->
+        <div id="edit-view" class="no-print max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-5">
+
+            <!-- KPI Summary Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 flex-shrink-0">
+                        <i data-lucide="list-checks" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-500 font-medium">Total Measurements</p>
+                        <p id="stat-total" class="text-lg font-bold text-slate-900 leading-tight">0</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600 flex-shrink-0">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-500 font-medium">Passed</p>
+                        <p id="stat-passed" class="text-lg font-bold text-emerald-600 leading-tight">0</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-rose-50 flex items-center justify-center text-rose-600 flex-shrink-0">
+                        <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-500 font-medium">Failed</p>
+                        <p id="stat-failed" class="text-lg font-bold text-rose-600 leading-tight">0</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[11px] text-slate-500 font-medium">Photos Attached</p>
+                        <p id="stat-photos" class="text-lg font-bold text-amber-600 leading-tight">0</p>
+                    </div>
+                    <span id="stat-overall-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">DRAFT</span>
+                </div>
+            </div>
+
+            <!-- 1. Branding, Site Info & Sonel Instrument Details -->
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-4 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="building-2" class="w-4 h-4 text-amber-600"></i>
+                        <h2 class="text-sm font-bold text-slate-800">1. Branding, Site Information &amp; Sonel Instrument Details</h2>
+                    </div>
+                    <span class="text-[11px] text-slate-500" id="autosave-status">Draft auto-saves locally</span>
+                </div>
+                <div class="p-4 sm:p-6 space-y-6">
+                    <!-- Logo + Report Title Row -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                        <!-- Company Logo -->
+                        <div class="lg:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Company Logo</label>
+                            <div class="border-2 border-dashed border-slate-300 rounded-xl p-3 bg-slate-50 flex flex-col items-center justify-center gap-2 min-h-[108px]">
+                                <img id="logo-preview" src="" alt="Company Logo" class="hidden max-h-14 max-w-full object-contain">
+                                <div id="logo-placeholder" class="text-center text-slate-400">
+                                    <i data-lucide="image-plus" class="w-6 h-6 mx-auto mb-1"></i>
+                                    <p class="text-[11px]">Upload logo (PNG/JPG)</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-amber-500 text-[11px] font-semibold text-slate-700 transition">
+                                        Choose Logo
+                                        <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                                    </label>
+                                    <button id="btn-remove-logo" onclick="removeLogo()" class="hidden px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold transition">
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Report Title, No, Date -->
+                        <div class="lg:col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="sm:col-span-3">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Report Title</label>
+                                <input type="text" data-field="reportTitle" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400" placeholder="Solar PV System Testing & Commissioning Report">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Report No.</label>
+                                <input type="text" data-field="reportNo" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="STP-2026-001">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Test Date</label>
+                                <input type="date" data-field="testDate" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Global Pass/Fail Mode</label>
+                                <select id="eval-mode-select" onchange="setEvalMode(this.value)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-amber-50/60 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                    <option value="auto">Auto (Evaluate Limits)</option>
+                                    <option value="manual">Manual (Dropdown Select)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Site Details Grid -->
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-1.5">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-600"></i> Site &amp; Plant Details
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Client Name</label>
+                                <input type="text" data-field="clientName" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., SunPeak Energy Pvt Ltd">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Site Location</label>
+                                <input type="text" data-field="siteLocation" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="City, State / GPS">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Plant Capacity (kWp / MWp)</label>
+                                <input type="text" data-field="plantCapacity" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., 250 kWp">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Inverter Make &amp; Model</label>
+                                <input type="text" data-field="inverterModel" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., Sungrow SG110CX">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Module Make &amp; Model</label>
+                                <input type="text" data-field="moduleModel" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., Waaree 545Wp Mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Serial Numbers (Inv / Array)</label>
+                                <input type="text" data-field="serialNumbers" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="SN-xxxx / SN-yyyy">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Irradiance (W/m²)</label>
+                                <input type="number" step="any" data-field="irradiance" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., 850">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Ambient / Module Temp (°C)</label>
+                                <input type="text" data-field="temperature" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., 32°C / 48°C">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Editable Sonel Instrument Details -->
+                    <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                                <i data-lucide="gauge" class="w-3.5 h-3.5"></i> Test Instrument Details (Editable — Default: Sonel)
+                            </h3>
+                            <button type="button" onclick="addInstrumentRow()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-semibold shadow-sm transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Instrument
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto border border-amber-200 rounded-xl bg-white">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="bg-amber-100/70 text-[11px] uppercase tracking-wider text-amber-900">
+                                    <tr>
+                                        <th class="px-2.5 py-2 font-bold">Brand</th>
+                                        <th class="px-2.5 py-2 font-bold">Model</th>
+                                        <th class="px-2.5 py-2 font-bold">Serial Number</th>
+                                        <th class="px-2.5 py-2 font-bold">Calibration Due Date</th>
+                                        <th class="px-2.5 py-2 font-bold">Type / Notes</th>
+                                        <th class="px-2.5 py-2 font-bold text-center w-10"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="instruments-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Modular Test Sections Container (Rendered by JS) -->
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="activity" class="w-4 h-4 text-amber-600"></i>
+                        2. PV Testing Measurements (Modular Tables)
+                    </h2>
+                    <div class="flex flex-wrap gap-1.5 text-[11px]" id="optional-toggles-bar"></div>
+                </div>
+
+                <div id="test-tables-container" class="space-y-4"></div>
+            </div>
+
+            <!-- 3. Image Galleries (I-U Curve, Thermal Pics, Site Images) -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="camera" class="w-4 h-4 text-amber-600"></i>
+                        3. Visual Inspection &amp; Image Galleries (Camera + Upload)
+                    </h2>
+                </div>
+
+                <div id="galleries-container" class="space-y-4"></div>
+            </div>
+
+            <!-- 4. Remarks, Custom Footer & Signatures -->
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-4 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+                    <i data-lucide="pen-tool" class="w-4 h-4 text-amber-600"></i>
+                    <h2 class="text-sm font-bold text-slate-800">4. Remarks, Custom Footer &amp; Signatures</h2>
+                </div>
+                <div class="p-4 sm:p-6 space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Overall Remarks / Observations</label>
+                        <textarea data-field="remarks" rows="3" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Enter summary observations, corrective actions, or recommendations..."></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Custom Report Footer Text</label>
+                        <input type="text" data-field="customFooter" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Confidential — Generated using SolarTest Pro">
+                    </div>
+
+                    <div class="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-200">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Signatures</h3>
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                            <input type="checkbox" id="toggle-reviewed-by" onchange="toggleReviewedBy(this.checked)" class="w-4 h-4 rounded border-slate-300 text-amber-500 focus:ring-amber-400">
+                            <span>Include 'Reviewed By' Signature</span>
+                        </label>
+                    </div>
+
+                    <div id="signatures-container" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========== LIVE PREVIEW / PRINT A4 VIEW ========== -->
+        <div id="preview-view" class="hidden py-6 px-3 sm:px-6 bg-slate-200/70 min-h-screen">
+            <div class="a4-page rounded-2xl p-6 sm:p-10" id="report-preview-content"></div>
+        </div>
+    </main>
+
+    <!-- ==================== SIGNATURE DRAW MODAL ==================== -->
+    <div id="sig-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-5 py-3.5 bg-slatebrand-900 text-white flex items-center justify-between">
+                <h3 class="text-sm font-bold" id="sig-modal-title">Draw Signature</h3>
+                <button onclick="closeSigModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 space-y-3">
+                <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden">
+                    <canvas id="sig-canvas" class="w-full h-44 touch-none cursor-crosshair block"></canvas>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" onclick="clearSigCanvas()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Clear Pad</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeSigModal()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">Cancel</button>
+                        <button type="button" onclick="saveSigCanvas()" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold">Apply Signature</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CLEAR CONFIRMATION MODAL ==================== -->
+    <div id="clear-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden">
+            <div class="p-5 text-center space-y-3">
+                <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="trash-2" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900">Clear All Report Data?</h3>
+                <p class="text-xs text-slate-500">This will reset all measurements, photos, and signatures in your current draft.</p>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeClearModal()" class="flex-1 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Cancel</button>
+                    <button type="button" onclick="confirmClearAll()" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Clear All</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== AUTH (LOGIN / SIGN UP) MODAL ==================== -->
+    <div id="auth-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden">
+            <div class="px-5 py-4 bg-slatebrand-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+                    <h3 class="text-sm font-bold" id="auth-modal-title">Account Sign In</h3>
+                </div>
+                <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="auth-logged-in-panel" class="hidden space-y-3 text-center">
+                    <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                        <i data-lucide="user-check" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500">Signed in as</p>
+                        <p class="text-sm font-bold text-slate-900 break-all" id="auth-user-email">—</p>
+                        <p class="text-[10px] text-slate-400 mt-1 break-all" id="auth-user-id-display"></p>
+                    </div>
+                    <button onclick="handleSignOut()" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Sign Out</button>
+                </div>
+
+                <div id="auth-form-panel" class="space-y-3">
+                    <div class="flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
+                        <button type="button" id="tab-signin" onclick="switchAuthTab('signin')" class="flex-1 py-1.5 rounded-md bg-white text-slate-900 shadow-sm">Sign In</button>
+                        <button type="button" id="tab-signup" onclick="switchAuthTab('signup')" class="flex-1 py-1.5 rounded-md text-slate-500">Create Account</button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
+                        <input type="email" id="auth-email" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="engineer@company.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                        <input type="password" id="auth-password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Minimum 6 characters">
+                    </div>
+                    <p id="auth-error-msg" class="hidden text-xs text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+                    <button type="button" onclick="handleEmailAuth()" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-bold shadow-sm transition">Sign In</button>
+                    <p class="text-[11px] text-center text-slate-500">Your saved reports sync privately to your account across web, iOS &amp; Android.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PAST RECORDS LIBRARY MODAL ==================== -->
+    <div id="records-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 bg-slatebrand-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="folder-clock" class="w-4 h-4 text-amber-400"></i>
+                    <h3 class="text-sm font-bold">Saved Past Records</h3>
+                </div>
+                <button onclick="closeRecordsModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs text-slate-600" id="records-status-note">Save the current report to your account to access it anytime.</p>
+                <button onclick="saveCurrentToCloud()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
+                    <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Save Current Report
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto flex-1 space-y-2.5" id="records-list-container">
+                <div class="text-center py-8 text-xs text-slate-400">No saved records yet.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slatebrand-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 text-xs font-semibold">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-msg">Saved</span>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        const STORAGE_KEY = 'solartest_pro_sonel_v1';
+
+        // Default Application State
+        function getDefaultState() {
+            return {
+                mode: 'edit',
+                evalMode: 'auto', // 'auto' | 'manual'
+                logo: '',
+                meta: {
+                    reportTitle: 'Solar PV System Testing & Commissioning Report',
+                    reportNo: 'STP-' + new Date().getFullYear() + '-001',
+                    testDate: new Date().toISOString().split('T')[0],
+                    clientName: '',
+                    siteLocation: '',
+                    plantCapacity: '',
+                    inverterModel: '',
+                    moduleModel: '',
+                    serialNumbers: '',
+                    irradiance: '',
+                    temperature: '',
+                    remarks: '',
+                    customFooter: 'Confidential — Generated using SolarTest Pro (Sonel PV Testing Suite)'
+                },
+                includeReviewedBy: true,
+                instruments: [
+                    { id: uid(), brand: 'Sonel', model: 'PVM-1020', serial: '', calDate: '', notes: 'PV Multi-function Tester' }
+                ],
+                enabled: {
+                    earthTest: true,
+                    dcVoltage: true,
+                    isc: true,
+                    acVoltage: true,
+                    pqmThd: true,
+                    otherMeas: false,
+                    iuCurve: true
+                },
+                acPhaseMode: '3P', // '1P' | '3P'
+                pqmConfig: {
+                    standard: 'ieee519',      // 'ieee519' (PCC) | 'iec61727' (Inverter Output)
+                    voltageClass: 'lv_1kv',   // 'lv_1kv' (≤ 1 kV -> THD V 8.0%) | 'mv_69kv' (1 kV – 69 kV -> THD V 5.0%)
+                    iscIlRatio: 'lt20'        // 'lt20' | '20to50' | '50to100' | '100to1000' | 'ge1000'
+                },
+                tables: {
+                    rIso: [
+                        { id: uid(), scope: 'String', label: 'STR-01', testVoltage: '1000', posEarth: '', negEarth: '', status: 'PASS' }
+                    ],
+                    acRiso: [
+                        { id: uid(), point: 'Inverter AC Output', testVoltage: '500', lPe: '', nPe: '', lNLl: '', remarks: '', status: 'PASS' }
+                    ],
+                    earthRes: [
+                        { id: uid(), point: 'Earth Pit EP-01', value: '', limit: '5', remarks: '', status: 'PASS' }
+                    ],
+                    earthCont: [
+                        { id: uid(), point: 'Module Frame to Structure', value: '', limit: '0.2', remarks: '', status: 'PASS' }
+                    ],
+                    dcVoc: [
+                        { id: uid(), label: 'STR-01', voc: '', remarks: '', status: 'PASS' }
+                    ],
+                    isc: [
+                        { id: uid(), label: 'STR-01', isc: '', remarks: '', status: 'PASS' }
+                    ],
+                    opPower: [
+                        { id: uid(), label: 'INV-01', current: '', power: '', unit: 'kW', remarks: '', status: 'PASS' }
+                    ],
+                    acVoltage: getDefaultAcRows('3P'),
+                    pqmThd: [
+                        { id: uid(), param: 'TDD I', phase: 'L1', value: '', limit: '5.0', status: 'PASS' },
+                        { id: uid(), param: 'THD V', phase: 'L1', value: '', limit: '8.0', status: 'PASS' }
+                    ],
+                    otherMeas: [
+                        { id: uid(), name: '', value: '', unit: '', remarks: '', status: 'PASS' }
+                    ]
+                },
+                galleries: {
+                    iuCurve: [],   // { id, src, comment }
+                    thermal: [],   // { id, src, comment }
+                    site: []       // { id, src, comment }
+                },
+                signatures: {
+                    tested: { role: 'Tested By', name: '', designation: '', date: new Date().toISOString().split('T')[0], image: '' },
+                    reviewed: { role: 'Reviewed By', name: '', designation: '', date: '', image: '' },
+                    client: { role: 'Client Sign-off', name: '', designation: '', date: '', image: '' }
+                }
+            };
+        }
+
+        function getDefaultAcRows(phaseMode) {
+            if (phaseMode === '1P') {
+                return [
+                    { id: uid(), point: 'L-N', value: '', unit: 'V', status: 'PASS' },
+                    { id: uid(), point: 'Frequency', value: '', unit: 'Hz', status: 'PASS' }
+                ];
+            }
+            return [
+                { id: uid(), point: 'L1-N', value: '', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L2-N', value: '', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L3-N', value: '', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L1-L2', value: '', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L2-L3', value: '', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L3-L1', value: '', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'Frequency', value: '', unit: 'Hz', status: 'PASS' }
+            ];
+        }
+
+        function uid() {
+            return 'r_' + Math.random().toString(36).slice(2, 9);
+        }
+
+        let state = loadState();
+        let activeSigKey = null;
+        let isDrawing = false;
+        let saveTimer = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const merged = Object.assign(getDefaultState(), parsed);
+                    // Migrate legacy single instrument meta fields into instruments array if needed
+                    if (!Array.isArray(parsed.instruments)) {
+                        merged.instruments = [{
+                            id: uid(),
+                            brand: (parsed.meta && parsed.meta.instBrand) || 'Sonel',
+                            model: (parsed.meta && parsed.meta.instModel) || 'PVM-1020',
+                            serial: (parsed.meta && parsed.meta.instSerial) || '',
+                            calDate: (parsed.meta && parsed.meta.instCalDate) || '',
+                            notes: 'PV Multi-function Tester'
+                        }];
+                    }
+                    if (typeof parsed.includeReviewedBy !== 'boolean') {
+                        merged.includeReviewedBy = true;
+                    }
+                    if (!parsed.pqmConfig) {
+                        merged.pqmConfig = { voltageClass: 'lv_1kv', iscIlRatio: 'lt20' };
+                    }
+                    return merged;
+                }
+            } catch (e) {
+                console.warn('Could not load saved state:', e);
+            }
+            return getDefaultState();
+        }
+
+        function saveDraft(showToastFlag = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                const el = document.getElementById('autosave-status');
+                if (el) el.textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                if (showToastFlag) showToast('Draft saved to browser storage');
+            } catch (e) {
+                console.error(e);
+                if (showToastFlag) showToast('Storage limit reached (try smaller images)');
+            }
+        }
+
+        function scheduleSave() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => saveDraft(false), 600);
+            updateStats();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2400);
+        }
+
+        // ==================== INITIALIZATION ====================
+        function initApp() {
+            bindMetaInputs();
+            syncMetaUI();
+            renderInstruments();
+            renderOptionalTogglesBar();
+            renderAllTables();
+            renderGalleries();
+            renderSignatures();
+            updateEvalModeUI();
+            updateStats();
+            lucide.createIcons();
+        }
+
+        function bindMetaInputs() {
+            document.querySelectorAll('[data-field]').forEach(el => {
+                el.addEventListener('input', e => {
+                    state.meta[e.target.dataset.field] = e.target.value;
+                    scheduleSave();
+                });
+            });
+        }
+
+        function syncMetaUI() {
+            document.querySelectorAll('[data-field]').forEach(el => {
+                const key = el.dataset.field;
+                if (state.meta[key] !== undefined) el.value = state.meta[key];
+            });
+            const preview = document.getElementById('logo-preview');
+            const placeholder = document.getElementById('logo-placeholder');
+            const removeBtn = document.getElementById('btn-remove-logo');
+            if (state.logo) {
+                preview.src = state.logo;
+                preview.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                removeBtn.classList.remove('hidden');
+            } else {
+                preview.src = '';
+                preview.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                removeBtn.classList.add('hidden');
+            }
+        }
+
+        function handleLogoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                state.logo = ev.target.result;
+                syncMetaUI();
+                scheduleSave();
+                showToast('Company logo updated');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeLogo() {
+            state.logo = '';
+            syncMetaUI();
+            scheduleSave();
+        }
+
+        // ==================== INSTRUMENT DETAILS (MULTI-ROW) ====================
+        function renderInstruments() {
+            const tbody = document.getElementById('instruments-table-body');
+            if (!tbody) return;
+            const list = state.instruments || [];
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-6 text-center text-xs text-slate-400">No instruments added yet. Click <strong>+ Add Instrument</strong> to add a row.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map((inst, i) => `
+                <tr class="border-t border-amber-100 hover:bg-amber-50/40">
+                    <td class="p-2"><input type="text" value="${esc(inst.brand)}" oninput="updateInstrumentCell(${i}, 'brand', this.value)" class="w-full min-w-[100px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Sonel"></td>
+                    <td class="p-2"><input type="text" value="${esc(inst.model)}" oninput="updateInstrumentCell(${i}, 'model', this.value)" class="w-full min-w-[120px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="PVM-1020"></td>
+                    <td class="p-2"><input type="text" value="${esc(inst.serial)}" oninput="updateInstrumentCell(${i}, 'serial', this.value)" class="w-full min-w-[120px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="SN-PVM-xxxx"></td>
+                    <td class="p-2"><input type="date" value="${esc(inst.calDate)}" oninput="updateInstrumentCell(${i}, 'calDate', this.value)" class="w-full min-w-[130px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"></td>
+                    <td class="p-2"><input type="text" value="${esc(inst.notes)}" oninput="updateInstrumentCell(${i}, 'notes', this.value)" class="w-full min-w-[150px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., Earth / PQM / Thermal"></td>
+                    <td class="p-2 text-center">
+                        <button type="button" onclick="deleteInstrumentRow(${i})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete instrument row">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function addInstrumentRow() {
+            if (!Array.isArray(state.instruments)) state.instruments = [];
+            state.instruments.push({ id: uid(), brand: 'Sonel', model: '', serial: '', calDate: '', notes: '' });
+            renderInstruments();
+            scheduleSave();
+            showToast('Instrument row added');
+        }
+
+        function updateInstrumentCell(idx, field, value) {
+            if (!state.instruments[idx]) return;
+            state.instruments[idx][field] = value;
+            scheduleSave();
+        }
+
+        function deleteInstrumentRow(idx) {
+            state.instruments.splice(idx, 1);
+            renderInstruments();
+            scheduleSave();
+        }
+
+        // ==================== VIEW & EVAL MODE ====================
+        function switchMode(mode) {
+            state.mode = mode;
+            const editView = document.getElementById('edit-view');
+            const previewView = document.getElementById('preview-view');
+            const btnEdit = document.getElementById('btn-mode-edit');
+            const btnPreview = document.getElementById('btn-mode-preview');
+
+            if (mode === 'preview') {
+                editView.classList.add('hidden');
+                previewView.classList.remove('hidden');
+                btnPreview.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition bg-amber-500 text-slate-900 shadow-sm';
+                btnEdit.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white';
+                renderPreview();
+            } else {
+                previewView.classList.add('hidden');
+                editView.classList.remove('hidden');
+                btnEdit.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition bg-amber-500 text-slate-900 shadow-sm';
+                btnPreview.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-300 hover:text-white';
+            }
+            lucide.createIcons();
+        }
+
+        function toggleEvalMode() {
+            setEvalMode(state.evalMode === 'auto' ? 'manual' : 'auto');
+        }
+
+        function setEvalMode(mode) {
+            state.evalMode = mode;
+            updateEvalModeUI();
+            renderAllTables();
+            scheduleSave();
+            showToast('Pass/Fail mode set to ' + mode.toUpperCase());
+        }
+
+        // IEEE 519-2022 Table 1 (Voltage THD V) & Table 2 (Current TDD I) Limits
+        const IEEE_519_VOLTAGE_MAP = {
+            'lv_1kv':  { label: '≤ 1 kV', thdVLimit: 8.0 },
+            'mv_69kv': { label: '1 kV – 69 kV', thdVLimit: 5.0 }
+        };
+
+        const IEEE_519_ISC_IL_MAP = {
+            'lt20':      { label: 'Isc/IL < 20',        tddILimit: 5.0 },
+            '20to50':    { label: '20 ≤ Isc/IL < 50',   tddILimit: 8.0 },
+            '50to100':   { label: '50 ≤ Isc/IL < 100',  tddILimit: 12.0 },
+            '100to1000': { label: '100 ≤ Isc/IL < 1000', tddILimit: 15.0 },
+            'ge1000':    { label: 'Isc/IL ≥ 1000',      tddILimit: 20.0 }
+        };
+
+        function getPqmLimits() {
+            const cfg = state.pqmConfig || { standard: 'ieee519', voltageClass: 'lv_1kv', iscIlRatio: 'lt20' };
+            if (cfg.standard === 'iec61727') {
+                return {
+                    standardLabel: 'IEC 61727 (Inverter Output)',
+                    voltageLabel: 'Nominal Grid',
+                    thdVLimit: 5.0,
+                    iscIlLabel: 'Rated Output',
+                    tddILimit: 5.0
+                };
+            }
+            const vInfo = IEEE_519_VOLTAGE_MAP[cfg.voltageClass] || IEEE_519_VOLTAGE_MAP['lv_1kv'];
+            const iInfo = IEEE_519_ISC_IL_MAP[cfg.iscIlRatio] || IEEE_519_ISC_IL_MAP['lt20'];
+            return {
+                standardLabel: 'IEEE 519-2022 (PCC)',
+                voltageLabel: vInfo.label,
+                thdVLimit: vInfo.thdVLimit,
+                iscIlLabel: iInfo.label,
+                tddILimit: iInfo.tddILimit
+            };
+        }
+
+        function setPqmConfig(field, value) {
+            if (!state.pqmConfig) state.pqmConfig = { standard: 'ieee519', voltageClass: 'lv_1kv', iscIlRatio: 'lt20' };
+            state.pqmConfig[field] = value;
+            const lim = getPqmLimits();
+            // Auto-update limits on all existing PQM rows
+            (state.tables.pqmThd || []).forEach(r => {
+                r.limit = (r.param === 'TDD I' || r.param === 'THD I')
+                    ? lim.tddILimit.toFixed(1)
+                    : lim.thdVLimit.toFixed(1);
+            });
+            renderAllTables();
+            scheduleSave();
+            showToast(`${lim.standardLabel} limits updated: TDD I ≤ ${lim.tddILimit.toFixed(1)}%, THD V ≤ ${lim.thdVLimit.toFixed(1)}%`);
+        }
+
+        function setPqmConfig(field, value) {
+            if (!state.pqmConfig) state.pqmConfig = { voltageClass: 'lv_1kv', iscIlRatio: 'lt20' };
+            state.pqmConfig[field] = value;
+            const lim = getPqmLimits();
+            // Auto-update limits on all existing PQM rows
+            (state.tables.pqmThd || []).forEach(r => {
+                r.limit = (r.param === 'TDD I' || r.param === 'THD I')
+                    ? lim.tddILimit.toFixed(1)
+                    : lim.thdVLimit.toFixed(1);
+            });
+            renderAllTables();
+            scheduleSave();
+            showToast(`IEEE 519-2022 limits updated: TDD I ≤ ${lim.tddILimit.toFixed(1)}%, THD V ≤ ${lim.thdVLimit.toFixed(1)}%`);
+        }
+
+        function updateEvalModeUI() {
+            const label = document.getElementById('eval-mode-label');
+            const mobile = document.getElementById('mobile-eval-badge');
+            const sel = document.getElementById('eval-mode-select');
+            if (label) label.textContent = state.evalMode.toUpperCase();
+            if (mobile) mobile.textContent = 'Mode: ' + state.evalMode.toUpperCase();
+            if (sel) sel.value = state.evalMode;
+        }
+
+        // Auto-Evaluation Logic
+        function getRisoMinLimit(testVoltage) {
+            return String(testVoltage) === '250' ? 0.5 : 1.0;
+        }
+
+        function getRowStatus(tableKey, row) {
+            if (state.evalMode === 'manual') return row.status || 'PASS';
+
+            if (tableKey === 'rIso') {
+                const p = parseFloat(row.posEarth);
+                const n = parseFloat(row.negEarth);
+                if (isNaN(p) && isNaN(n)) return 'N/A';
+                const minLim = getRisoMinLimit(row.testVoltage);
+                const pOk = isNaN(p) || p >= minLim;
+                const nOk = isNaN(n) || n >= minLim;
+                return (pOk && nOk) ? 'PASS' : 'FAIL';
+            }
+            if (tableKey === 'acRiso') {
+                const lpe = parseFloat(row.lPe);
+                const npe = parseFloat(row.nPe);
+                const lnll = parseFloat(row.lNLl);
+                if (isNaN(lpe) && isNaN(npe) && isNaN(lnll)) return 'N/A';
+                const ok1 = isNaN(lpe) || lpe >= 1.0;
+                const ok2 = isNaN(npe) || npe >= 1.0;
+                const ok3 = isNaN(lnll) || lnll >= 1.0;
+                return (ok1 && ok2 && ok3) ? 'PASS' : 'FAIL';
+            }
+            if (tableKey === 'earthRes' || tableKey === 'earthCont') {
+                const val = parseFloat(row.value);
+                const lim = parseFloat(row.limit);
+                if (isNaN(val)) return 'N/A';
+                if (!isNaN(lim)) return val <= lim ? 'PASS' : 'FAIL';
+                return 'PASS';
+            }
+            if (tableKey === 'pqmThd') {
+                const val = parseFloat(row.value);
+                const limInfo = getPqmLimits();
+                const defaultLim = (row.param === 'TDD I' || row.param === 'THD I') ? limInfo.tddILimit : limInfo.thdVLimit;
+                const lim = !isNaN(parseFloat(row.limit)) ? parseFloat(row.limit) : defaultLim;
+                if (isNaN(val)) return 'N/A';
+                return val <= lim ? 'PASS' : 'FAIL';
+            }
+            if (tableKey === 'dcVoc') return row.voc !== '' ? (row.status || 'PASS') : 'N/A';
+            if (tableKey === 'isc') return row.isc !== '' ? (row.status || 'PASS') : 'N/A';
+            if (tableKey === 'opPower') return (row.current !== '' || row.power !== '') ? (row.status || 'PASS') : 'N/A';
+            if (tableKey === 'acVoltage') return row.value !== '' ? (row.status || 'PASS') : 'N/A';
+            if (tableKey === 'otherMeas') return row.value !== '' ? (row.status || 'PASS') : 'N/A';
+            return row.status || 'PASS';
+        }
+
+        function badgeHtml(status) {
+            if (status === 'PASS') return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">PASS</span>';
+            if (status === 'FAIL') return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200">FAIL</span>';
+            return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">N/A</span>';
+        }
+
+        function renderStatusCell(tableKey, row, idx) {
+            const st = getRowStatus(tableKey, row);
+            if (state.evalMode === 'manual') {
+                return `<select onchange="updateCell('${tableKey}', ${idx}, 'status', this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold ${st === 'PASS' ? 'text-emerald-700 bg-emerald-50' : st === 'FAIL' ? 'text-rose-700 bg-rose-50' : 'text-slate-600 bg-slate-50'}">
+                    <option value="PASS" ${row.status === 'PASS' ? 'selected' : ''}>PASS</option>
+                    <option value="FAIL" ${row.status === 'FAIL' ? 'selected' : ''}>FAIL</option>
+                    <option value="N/A" ${row.status === 'N/A' ? 'selected' : ''}>N/A</option>
+                </select>`;
+            }
+            return badgeHtml(st);
+        }
+
+        // ==================== OPTIONAL SECTION TOGGLES ====================
+        const optionalMeta = [
+            { key: 'earthTest', label: 'Earth Test' },
+            { key: 'dcVoltage', label: 'DC Voltage (Voc)' },
+            { key: 'isc', label: 'Short-Circuit Current (Isc)' },
+            { key: 'acVoltage', label: 'AC Voltage, Freq & R_iso' },
+            { key: 'pqmThd', label: 'PQM TDD I / THD V' },
+            { key: 'iuCurve', label: 'I-U Curve' },
+            { key: 'otherMeas', label: 'Other Measurements' }
+        ];
+
+        function renderOptionalTogglesBar() {
+            const bar = document.getElementById('optional-toggles-bar');
+            bar.innerHTML = optionalMeta.map(opt => {
+                const on = state.enabled[opt.key];
+                return `<button onclick="toggleSection('${opt.key}')" class="px-2.5 py-1 rounded-full font-semibold border transition ${on ? 'bg-amber-500 text-slate-900 border-amber-500' : 'bg-white text-slate-500 border-slate-300 hover:border-amber-400'}">
+                    ${on ? '✓ ' : '+ '}${opt.label}
+                </button>`;
+            }).join('');
+        }
+
+        function toggleSection(key) {
+            state.enabled[key] = !state.enabled[key];
+            renderOptionalTogglesBar();
+            renderAllTables();
+            renderGalleries();
+            scheduleSave();
+        }
+
+        // ==================== TABLE MUTATIONS ====================
+        function updateCell(tableKey, idx, field, value) {
+            state.tables[tableKey][idx][field] = value;
+            if (tableKey === 'pqmThd' && field === 'param') {
+                const limInfo = getPqmLimits();
+                state.tables.pqmThd[idx].limit = (value === 'TDD I' || value === 'THD I')
+                    ? limInfo.tddILimit.toFixed(1)
+                    : limInfo.thdVLimit.toFixed(1);
+                renderAllTables();
+                scheduleSave();
+                return;
+            }
+            if (state.evalMode === 'auto' || field === 'status') {
+                const statusEl = document.getElementById(`status_${tableKey}_${idx}`);
+                if (statusEl) statusEl.innerHTML = renderStatusCell(tableKey, state.tables[tableKey][idx], idx);
+            }
+            scheduleSave();
+        }
+
+        function addRow(tableKey) {
+            const t = state.tables[tableKey];
+            const n = t.length + 1;
+            const pqmLim = getPqmLimits();
+            const defaults = {
+                rIso: { id: uid(), scope: 'String', label: `STR-0${n}`, testVoltage: '1000', posEarth: '', negEarth: '', status: 'PASS' },
+                earthRes: { id: uid(), point: `Earth Pit EP-0${n}`, value: '', limit: '5', remarks: '', status: 'PASS' },
+                earthCont: { id: uid(), point: `Bonding Point B-0${n}`, value: '', limit: '0.2', remarks: '', status: 'PASS' },
+                dcVoc: { id: uid(), label: `STR-0${n}`, voc: '', remarks: '', status: 'PASS' },
+                isc: { id: uid(), label: `STR-0${n}`, isc: '', remarks: '', status: 'PASS' },
+                opPower: { id: uid(), label: `INV-0${n}`, current: '', power: '', unit: 'kW', remarks: '', status: 'PASS' },
+                acVoltage: { id: uid(), point: `Point ${n}`, value: '', unit: 'V', status: 'PASS' },
+                pqmThd: { id: uid(), param: 'TDD I', phase: 'L1', value: '', limit: pqmLim.tddILimit.toFixed(1), status: 'PASS' },
+                otherMeas: { id: uid(), name: '', value: '', unit: '', remarks: '', status: 'PASS' }
+            };
+            t.push(defaults[tableKey]);
+            renderAllTables();
+            scheduleSave();
+        }
+
+        function deleteRow(tableKey, idx) {
+            if (state.tables[tableKey].length <= 1) {
+                state.tables[tableKey] = [state.tables[tableKey][0]];
+                Object.keys(state.tables[tableKey][0]).forEach(k => {
+                    if (k !== 'id' && k !== 'scope' && k !== 'testVoltage' && k !== 'unit' && k !== 'param' && k !== 'phase' && k !== 'limit' && k !== 'status') {
+                        state.tables[tableKey][0][k] = '';
+                    }
+                });
+            } else {
+                state.tables[tableKey].splice(idx, 1);
+            }
+            renderAllTables();
+            scheduleSave();
+        }
+
+        function setAcPhaseMode(mode) {
+            state.acPhaseMode = mode;
+            state.tables.acVoltage = getDefaultAcRows(mode);
+            renderAllTables();
+            scheduleSave();
+            showToast(`AC Voltage set to ${mode === '3P' ? '3-Phase' : 'Single-Phase'}`);
+        }
+
+        // ==================== RENDER ALL MODULAR TABLES ====================
+        function renderAllTables() {
+            const container = document.getElementById('test-tables-container');
+            let html = '';
+
+            // CORE 1: Insulation Resistance (R_iso)
+            const rIsoRefBar = `
+                <div class="px-4 py-2 bg-amber-50/70 border-b border-amber-200 text-[11px] text-amber-900 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span class="font-bold">IEC 62446-1 Limits (V<sub>oc</sub> × 1.25):</span>
+                    <span>&lt;120 V → <strong>250 V DC</strong> (≥ 0.5 MΩ)</span>
+                    <span>120–500 V → <strong>500 V DC</strong> (≥ 1.0 MΩ)</span>
+                    <span>500–1,000 V → <strong>1,000 V DC</strong> (≥ 1.0 MΩ)</span>
+                    <span>&gt;1,000 V → <strong>1,500 V DC</strong> (≥ 1.0 MΩ)</span>
+                </div>`;
+            html += `
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <i data-lucide="shield" class="w-4 h-4 text-amber-600"></i>
+                        <h3 class="text-sm font-bold text-slate-800">Insulation Resistance (R_iso)</h3>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white">CORE</span>
+                        <span class="hidden sm:inline text-[11px] text-slate-500">Auto-limit by Test Voltage</span>
+                    </div>
+                    <button onclick="addRow('rIso')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">+ Add Row</button>
+                </div>
+                ${rIsoRefBar}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        ${renderTableHeader(['Scope', 'Module / String / ID', 'Test V (DC)', '+ to Earth (MΩ)', '- to Earth (MΩ)', 'Min Limit', 'Status', ''])}
+                        <tbody>
+                        ${state.tables.rIso.map((r, i) => `
+                            <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                <td class="p-2"><select onchange="updateCell('rIso',${i},'scope',this.value)" class="w-full min-w-[96px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs">
+                                    <option ${r.scope==='Module'?'selected':''}>Module</option>
+                                    <option ${r.scope==='String'?'selected':''}>String</option>
+                                    <option ${r.scope==='Combiner'?'selected':''}>Combiner</option>
+                                    <option ${r.scope==='Inverter'?'selected':''}>Inverter</option>
+                                </select></td>
+                                <td class="p-2"><input value="${esc(r.label)}" oninput="updateCell('rIso',${i},'label',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="STR-01"></td>
+                                <td class="p-2"><select onchange="updateCell('rIso',${i},'testVoltage',this.value); renderAllTables();" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs">
+                                    <option value="250" ${r.testVoltage==='250'?'selected':''}>250 V</option>
+                                    <option value="500" ${r.testVoltage==='500'?'selected':''}>500 V</option>
+                                    <option value="1000" ${r.testVoltage==='1000'?'selected':''}>1000 V</option>
+                                    <option value="1500" ${r.testVoltage==='1500'?'selected':''}>1500 V</option>
+                                </select></td>
+                                <td class="p-2"><input type="number" step="any" value="${esc(r.posEarth)}" oninput="updateCell('rIso',${i},'posEarth',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 250"></td>
+                                <td class="p-2"><input type="number" step="any" value="${esc(r.negEarth)}" oninput="updateCell('rIso',${i},'negEarth',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 240"></td>
+                                <td class="p-2 text-center text-xs font-semibold text-slate-600 whitespace-nowrap">≥ ${getRisoMinLimit(r.testVoltage).toFixed(1)} MΩ</td>
+                                <td class="p-2 text-center" id="status_rIso_${i}">${renderStatusCell('rIso', r, i)}</td>
+                                <td class="p-2 text-center">${delBtn('rIso', i)}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </section>`;
+
+            // OPTIONAL: Earth Test (A. Earth Resistance + B. Continuity/Bonding)
+            if (state.enabled.earthTest) {
+                html += `
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="zap-off" class="w-4 h-4 text-amber-600"></i>
+                            <h3 class="text-sm font-bold text-slate-800">Earth Test</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">OPTIONAL</span>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button onclick="addRow('earthRes')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">+ Earth Pit</button>
+                            <button onclick="addRow('earthCont')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">+ Bonding</button>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-4">
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">A. Earth Resistance (Ω)</h4>
+                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                <table class="w-full text-left border-collapse">
+                                    ${renderTableHeader(['Earth Pit / Point', 'Measured (Ω)', 'Limit (Ω)', 'Remarks', 'Status', ''])}
+                                    <tbody>
+                                    ${state.tables.earthRes.map((r, i) => `
+                                        <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                            <td class="p-2"><input value="${esc(r.point)}" oninput="updateCell('earthRes',${i},'point',this.value)" class="w-full min-w-[130px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs"></td>
+                                            <td class="p-2"><input type="number" step="any" value="${esc(r.value)}" oninput="updateCell('earthRes',${i},'value',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 1.8"></td>
+                                            <td class="p-2"><input type="number" step="any" value="${esc(r.limit)}" oninput="updateCell('earthRes',${i},'limit',this.value)" class="w-full min-w-[75px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="5"></td>
+                                            <td class="p-2"><input value="${esc(r.remarks)}" oninput="updateCell('earthRes',${i},'remarks',this.value)" class="w-full min-w-[120px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Remarks"></td>
+                                            <td class="p-2 text-center" id="status_earthRes_${i}">${renderStatusCell('earthRes', r, i)}</td>
+                                            <td class="p-2 text-center">${delBtn('earthRes', i)}</td>
+                                        </tr>`).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">B. Continuity / Bonding (Ω)</h4>
+                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                <table class="w-full text-left border-collapse">
+                                    ${renderTableHeader(['Bonding Point / Structure', 'Measured (Ω)', 'Limit (Ω)', 'Remarks', 'Status', ''])}
+                                    <tbody>
+                                    ${state.tables.earthCont.map((r, i) => `
+                                        <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                            <td class="p-2"><input value="${esc(r.point)}" oninput="updateCell('earthCont',${i},'point',this.value)" class="w-full min-w-[150px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs"></td>
+                                            <td class="p-2"><input type="number" step="any" value="${esc(r.value)}" oninput="updateCell('earthCont',${i},'value',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 0.08"></td>
+                                            <td class="p-2"><input type="number" step="any" value="${esc(r.limit)}" oninput="updateCell('earthCont',${i},'limit',this.value)" class="w-full min-w-[75px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="0.2"></td>
+                                            <td class="p-2"><input value="${esc(r.remarks)}" oninput="updateCell('earthCont',${i},'remarks',this.value)" class="w-full min-w-[120px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Remarks"></td>
+                                            <td class="p-2 text-center" id="status_earthCont_${i}">${renderStatusCell('earthCont', r, i)}</td>
+                                            <td class="p-2 text-center">${delBtn('earthCont', i)}</td>
+                                        </tr>`).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>`;
+            }
+
+            // OPTIONAL: DC Voltage (V_oc)
+            if (state.enabled.dcVoltage) {
+                html += `
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="zap" class="w-4 h-4 text-amber-600"></i>
+                            <h3 class="text-sm font-bold text-slate-800">DC Voltage (V_oc)</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">OPTIONAL</span>
+                        </div>
+                        <button onclick="addRow('dcVoc')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">+ Add Row</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            ${renderTableHeader(['String / ID', 'Measured V_oc (V)', 'Remarks', 'Status', ''])}
+                            <tbody>
+                            ${state.tables.dcVoc.map((r, i) => `
+                                <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                    <td class="p-2"><input value="${esc(r.label)}" oninput="updateCell('dcVoc',${i},'label',this.value)" class="w-full min-w-[100px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs"></td>
+                                    <td class="p-2"><input type="number" step="any" value="${esc(r.voc)}" oninput="updateCell('dcVoc',${i},'voc',this.value)" class="w-full min-w-[100px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 842.5"></td>
+                                    <td class="p-2"><input value="${esc(r.remarks)}" oninput="updateCell('dcVoc',${i},'remarks',this.value)" class="w-full min-w-[140px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Remarks"></td>
+                                    <td class="p-2 text-center" id="status_dcVoc_${i}">${renderStatusCell('dcVoc', r, i)}</td>
+                                    <td class="p-2 text-center">${delBtn('dcVoc', i)}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>`;
+            }
+
+            // OPTIONAL: Short-Circuit Current (I_sc)
+            if (state.enabled.isc) {
+                html += `
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="activity" class="w-4 h-4 text-amber-600"></i>
+                            <h3 class="text-sm font-bold text-slate-800">Short-Circuit Current (I_sc)</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">OPTIONAL</span>
+                        </div>
+                        <button onclick="addRow('isc')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">+ Add Row</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            ${renderTableHeader(['String / ID', 'Measured I_sc (A)', 'Remarks', 'Status', ''])}
+                            <tbody>
+                            ${state.tables.isc.map((r, i) => `
+                                <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                    <td class="p-2"><input value="${esc(r.label)}" oninput="updateCell('isc',${i},'label',this.value)" class="w-full min-w-[100px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs"></td>
+                                    <td class="p-2"><input type="number" step="any" value="${esc(r.isc)}" oninput="updateCell('isc',${i},'isc',this.value)" class="w-full min-w-[100px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 11.4"></td>
+                                    <td class="p-2"><input value="${esc(r.remarks)}" oninput="updateCell('isc',${i},'remarks',this.value)" class="w-full min-w-[140px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Remarks"></td>
+                                    <td class="p-2 text-center" id="status_isc_${i}">${renderStatusCell('isc', r, i)}</td>
+                                    <td class="p-2 text-center">${delBtn('isc', i)}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>`;
+            }
+
+            // CORE: Operating Current & Active Power
+            html += `
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="cpu" class="w-4 h-4 text-amber-600"></i>
+                        <h3 class="text-sm font-bold text-slate-800">Operating Current &amp; Active Power</h3>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white">CORE</span>
+                    </div>
+                    <button onclick="addRow('opPower')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">+ Add Row</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        ${renderTableHeader(['Inverter / String ID', 'Current (A)', 'Active Power', 'Unit', 'Remarks', 'Status', ''])}
+                        <tbody>
+                        ${state.tables.opPower.map((r, i) => `
+                            <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                <td class="p-2"><input value="${esc(r.label)}" oninput="updateCell('opPower',${i},'label',this.value)" class="w-full min-w-[110px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs"></td>
+                                <td class="p-2"><input type="number" step="any" value="${esc(r.current)}" oninput="updateCell('opPower',${i},'current',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 148.5"></td>
+                                <td class="p-2"><input type="number" step="any" value="${esc(r.power)}" oninput="updateCell('opPower',${i},'power',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 98.4"></td>
+                                <td class="p-2"><select onchange="updateCell('opPower',${i},'unit',this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs">
+                                    <option ${r.unit==='W'?'selected':''}>W</option>
+                                    <option ${r.unit==='kW'?'selected':''}>kW</option>
+                                    <option ${r.unit==='MW'?'selected':''}>MW</option>
+                                </select></td>
+                                <td class="p-2"><input value="${esc(r.remarks)}" oninput="updateCell('opPower',${i},'remarks',this.value)" class="w-full min-w-[120px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Remarks"></td>
+                                <td class="p-2 text-center" id="status_opPower_${i}">${renderStatusCell('opPower', r, i)}</td>
+                                <td class="p-2 text-center">${delBtn('opPower', i)}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </section>`;
+
+            // OPTIONAL: AC True RMS Voltage, Frequency & AC R_iso
+            if (state.enabled.acVoltage) {
+                html += `
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <i data-lucide="waves" class="w-4 h-4 text-amber-600"></i>
+                            <h3 class="text-sm font-bold text-slate-800">AC True RMS Voltage, Frequency &amp; AC R_iso</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">OPTIONAL</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <div class="inline-flex rounded-lg bg-slate-200 p-0.5 text-[11px] font-bold">
+                                <button onclick="setAcPhaseMode('1P')" class="px-2.5 py-1 rounded-md transition ${state.acPhaseMode==='1P'?'bg-white text-slate-900 shadow-sm':'text-slate-600'}">1-Phase</button>
+                                <button onclick="setAcPhaseMode('3P')" class="px-2.5 py-1 rounded-md transition ${state.acPhaseMode==='3P'?'bg-white text-slate-900 shadow-sm':'text-slate-600'}">3-Phase</button>
+                            </div>
+                            <button onclick="addRow('acVoltage')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">+ AC Row</button>
+                            <button onclick="addRow('acRiso')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">+ AC R_iso</button>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-4">
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">A. AC True RMS Voltage &amp; Frequency</h4>
+                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                <table class="w-full text-left border-collapse">
+                                    ${renderTableHeader(['Test Point', 'Measured Value', 'Unit', 'Status', ''])}
+                                    <tbody>
+                                    ${state.tables.acVoltage.map((r, i) => `
+                                        <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                            <td class="p-2"><input value="${esc(r.point)}" oninput="updateCell('acVoltage',${i},'point',this.value)" class="w-full min-w-[110px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs"></td>
+                                            <td class="p-2"><input type="number" step="any" value="${esc(r.value)}" oninput="updateCell('acVoltage',${i},'value',this.value)" class="w-full min-w-[100px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 230.5"></td>
+                                            <td class="p-2"><select onchange="updateCell('acVoltage',${i},'unit',this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs">
+                                                <option ${r.unit==='V'?'selected':''}>V</option>
+                                                <option ${r.unit==='Hz'?'selected':''}>Hz</option>
+                                            </select></td>
+                                            <td class="p-2 text-center" id="status_acVoltage_${i}">${renderStatusCell('acVoltage', r, i)}</td>
+                                            <td class="p-2 text-center">${delBtn('acVoltage', i)}</td>
+                                        </tr>`).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">B. AC Insulation Resistance (R_iso — AC Side, ≥ 1.0 MΩ)</h4>
+                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                <table class="w-full text-left border-collapse">
+                                    ${renderTableHeader(['Test Point / Circuit', 'Test V (DC)', 'L-PE / L-E (MΩ)', 'N-PE / N-E (MΩ)', 'L-N / L-L (MΩ)', 'Remarks', 'Status', ''])}
+                                    <tbody>
+                                    ${(state.tables.acRiso || []).map((r, i) => `
+                                        <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                            <td class="p-2"><input value="${esc(r.point)}" oninput="updateCell('acRiso',${i},'point',this.value)" class="w-full min-w-[130px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs"></td>
+                                            <td class="p-2"><select onchange="updateCell('acRiso',${i},'testVoltage',this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs">
+                                                <option value="500" ${r.testVoltage==='500'?'selected':''}>500 V</option>
+                                                <option value="1000" ${r.testVoltage==='1000'?'selected':''}>1000 V</option>
+                                            </select></td>
+                                            <td class="p-2"><input type="number" step="any" value="${esc(r.lPe)}" oninput="updateCell('acRiso',${i},'lPe',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="MΩ"></td>
+                                            <td class="p-2"><input type="number" step="any" value="${esc(r.nPe)}" oninput="updateCell('acRiso',${i},'nPe',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="MΩ"></td>
+                                            <td class="p-2"><input type="number" step="any" value="${esc(r.lNLl)}" oninput="updateCell('acRiso',${i},'lNLl',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="MΩ"></td>
+                                            <td class="p-2"><input value="${esc(r.remarks)}" oninput="updateCell('acRiso',${i},'remarks',this.value)" class="w-full min-w-[110px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Remarks"></td>
+                                            <td class="p-2 text-center" id="status_acRiso_${i}">${renderStatusCell('acRiso', r, i)}</td>
+                                            <td class="p-2 text-center">${delBtn('acRiso', i)}</td>
+                                        </tr>`).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>`;
+            }
+
+            // OPTIONAL: PQM Harmonic Distortion (TDD I & THD V)
+            if (state.enabled.pqmThd) {
+                const pqmCfg = state.pqmConfig || { standard: 'ieee519', voltageClass: 'lv_1kv', iscIlRatio: 'lt20' };
+                const pqmLim = getPqmLimits();
+                html += `
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4 text-amber-600"></i>
+                            <h3 class="text-sm font-bold text-slate-800">PQM Harmonic Distortion (TDD I &amp; THD V)</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">OPTIONAL</span>
+                        </div>
+                        <button onclick="addRow('pqmThd')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">+ Add Row</button>
+                    </div>
+                    <div class="px-4 py-2.5 bg-amber-50/70 border-b border-amber-200 flex flex-wrap items-center gap-3 text-xs">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-bold text-amber-900">Standard:</span>
+                            <select onchange="setPqmConfig('standard', this.value)" class="px-2 py-1 rounded-lg border border-amber-300 bg-white text-xs font-semibold">
+                                <option value="ieee519" ${pqmCfg.standard!=='iec61727'?'selected':''}>IEEE 519-2022 (PCC)</option>
+                                <option value="iec61727" ${pqmCfg.standard==='iec61727'?'selected':''}>IEC 61727 (Inverter Output)</option>
+                            </select>
+                        </div>
+                        ${pqmCfg.standard !== 'iec61727' ? `
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-semibold text-amber-900">Voltage:</span>
+                            <select onchange="setPqmConfig('voltageClass', this.value)" class="px-2 py-1 rounded-lg border border-amber-300 bg-white text-xs">
+                                <option value="lv_1kv" ${pqmCfg.voltageClass==='lv_1kv'?'selected':''}>≤ 1 kV (THD V ≤ 8.0%)</option>
+                                <option value="mv_69kv" ${pqmCfg.voltageClass==='mv_69kv'?'selected':''}>1 kV – 69 kV (THD V ≤ 5.0%)</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-semibold text-amber-900">Isc/IL:</span>
+                            <select onchange="setPqmConfig('iscIlRatio', this.value)" class="px-2 py-1 rounded-lg border border-amber-300 bg-white text-xs">
+                                <option value="lt20" ${pqmCfg.iscIlRatio==='lt20'?'selected':''}>&lt; 20 (TDD I ≤ 5.0%)</option>
+                                <option value="20to50" ${pqmCfg.iscIlRatio==='20to50'?'selected':''}>20–&lt;50 (TDD I ≤ 8.0%)</option>
+                                <option value="50to100" ${pqmCfg.iscIlRatio==='50to100'?'selected':''}>50–&lt;100 (TDD I ≤ 12.0%)</option>
+                                <option value="100to1000" ${pqmCfg.iscIlRatio==='100to1000'?'selected':''}>100–&lt;1000 (TDD I ≤ 15.0%)</option>
+                                <option value="ge1000" ${pqmCfg.iscIlRatio==='ge1000'?'selected':''}>≥ 1000 (TDD I ≤ 20.0%)</option>
+                            </select>
+                        </div>` : `<span class="text-amber-900 font-medium">Current THD &lt; 5% at rated output</span>`}
+                        <span class="ml-auto text-[11px] font-semibold text-amber-800">Active: TDD I ≤ ${pqmLim.tddILimit.toFixed(1)}% • THD V ≤ ${pqmLim.thdVLimit.toFixed(1)}% • IEC 61000-4-30</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            ${renderTableHeader(['Parameter', 'Phase / Point', 'Measured (%)', 'Limit (%)', 'Status', ''])}
+                            <tbody>
+                            ${state.tables.pqmThd.map((r, i) => `
+                                <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                    <td class="p-2"><select onchange="updateCell('pqmThd',${i},'param',this.value)" class="px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">
+                                        <option value="TDD I" ${(r.param==='TDD I'||r.param==='THD I')?'selected':''}>TDD I</option>
+                                        <option value="THD V" ${r.param==='THD V'?'selected':''}>THD V</option>
+                                    </select></td>
+                                    <td class="p-2"><input value="${esc(r.phase)}" oninput="updateCell('pqmThd',${i},'phase',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="L1 / L2 / L3"></td>
+                                    <td class="p-2"><input type="number" step="any" value="${esc(r.value)}" oninput="updateCell('pqmThd',${i},'value',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 2.8"></td>
+                                    <td class="p-2"><input type="number" step="any" value="${esc(r.limit)}" oninput="updateCell('pqmThd',${i},'limit',this.value)" class="w-full min-w-[80px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs"></td>
+                                    <td class="p-2 text-center" id="status_pqmThd_${i}">${renderStatusCell('pqmThd', r, i)}</td>
+                                    <td class="p-2 text-center">${delBtn('pqmThd', i)}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>`;
+            }
+
+            // OPTIONAL: Other Measurements
+            if (state.enabled.otherMeas) {
+                html += `
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="list-plus" class="w-4 h-4 text-amber-600"></i>
+                            <h3 class="text-sm font-bold text-slate-800">Other Measurements</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">OPTIONAL</span>
+                        </div>
+                        <button onclick="addRow('otherMeas')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">+ Add Row</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            ${renderTableHeader(['Test Name', 'Value', 'Unit', 'Limit / Remarks', 'Status', ''])}
+                            <tbody>
+                            ${state.tables.otherMeas.map((r, i) => `
+                                <tr class="border-t border-slate-100 hover:bg-slate-50/70">
+                                    <td class="p-2"><input value="${esc(r.name)}" oninput="updateCell('otherMeas',${i},'name',this.value)" class="w-full min-w-[140px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. Polarity Check"></td>
+                                    <td class="p-2"><input value="${esc(r.value)}" oninput="updateCell('otherMeas',${i},'value',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Value"></td>
+                                    <td class="p-2"><input value="${esc(r.unit)}" oninput="updateCell('otherMeas',${i},'unit',this.value)" class="w-full min-w-[70px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Unit"></td>
+                                    <td class="p-2"><input value="${esc(r.remarks)}" oninput="updateCell('otherMeas',${i},'remarks',this.value)" class="w-full min-w-[140px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Remarks"></td>
+                                    <td class="p-2 text-center" id="status_otherMeas_${i}">${renderStatusCell('otherMeas', r, i)}</td>
+                                    <td class="p-2 text-center">${delBtn('otherMeas', i)}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>`;
+            }
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function renderTableHeader(cols) {
+            return `<thead class="bg-slate-100 text-[11px] uppercase tracking-wider text-slate-600">
+                <tr>${cols.map(c => `<th class="px-2.5 py-2 font-bold ${c === 'Status' || c === 'Min Limit' || c === '' ? 'text-center' : ''}">${c}</th>`).join('')}</tr>
+            </thead>`;
+        }
+
+        function delBtn(tableKey, idx) {
+            return `<button type="button" onclick="deleteRow('${tableKey}', ${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete row">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>`;
+        }
+
+        function renderGalleries() {
+            const container = document.getElementById('galleries-container');
+            if (!container) return;
+
+            const defs = [];
+            if (state.enabled.iuCurve) {
+                defs.push({ key: 'iuCurve', title: 'I-U Curve Screenshots', badge: 'OPTIONAL', icon: 'trending-up' });
+            }
+            defs.push({ key: 'thermal', title: 'Thermal Inspection Photos (IR)', badge: 'CORE', icon: 'thermometer' });
+            defs.push({ key: 'site', title: 'Site Images', badge: 'CORE', icon: 'image' });
+
+            container.innerHTML = defs.map(g => {
+                const items = state.galleries[g.key] || [];
+                return `
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="${g.icon}" class="w-4 h-4 text-amber-600"></i>
+                            <h3 class="text-sm font-bold text-slate-800">${g.title}</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${g.badge === 'CORE' ? 'bg-slate-800 text-white' : 'bg-amber-100 text-amber-800'}">${g.badge}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i> Take Photo
+                                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleGalleryUpload('${g.key}', event)">
+                            </label>
+                            <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Pic
+                                <input type="file" accept="image/*" multiple class="hidden" onchange="handleGalleryUpload('${g.key}', event)">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        ${items.length === 0 ? `
+                            <div class="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center text-xs text-slate-400">
+                                No photos added yet. Use <strong>Take Photo</strong> or <strong>Upload Pic</strong> above.
+                            </div>
+                        ` : `
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                ${items.map((img, i) => `
+                                    <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 flex flex-col">
+                                        <div class="relative bg-white flex items-center justify-center h-44 p-2">
+                                            <img src="${img.src}" alt="${g.title} #${i+1}" class="max-h-full max-w-full object-contain rounded">
+                                            <button type="button" onclick="removeGalleryImage('${g.key}', ${i})" class="absolute top-2 right-2 p-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white shadow-sm transition" title="Remove photo">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
+                                        <div class="p-2.5 border-t border-slate-200">
+                                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Comment #${i+1}</label>
+                                            <textarea rows="2" oninput="updateGalleryComment('${g.key}', ${i}, this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Add observation or location...">${esc(img.comment || '')}</textarea>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `}
+                    </div>
+                </section>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function handleGalleryUpload(galleryKey, event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    state.galleries[galleryKey].push({
+                        id: uid(),
+                        src: ev.target.result,
+                        comment: ''
+                    });
+                    renderGalleries();
+                    scheduleSave();
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+            showToast(`${files.length} photo(s) added`);
+        }
+
+        function updateGalleryComment(galleryKey, idx, value) {
+            state.galleries[galleryKey][idx].comment = value;
+            scheduleSave();
+        }
+
+        function removeGalleryImage(galleryKey, idx) {
+            state.galleries[galleryKey].splice(idx, 1);
+            renderGalleries();
+            scheduleSave();
+        }
+
+        // ==================== SIGNATURES (UPLOAD + DRAW PAD) ====================
+        function toggleReviewedBy(checked) {
+            state.includeReviewedBy = checked;
+            renderSignatures();
+            scheduleSave();
+            showToast(checked ? "'Reviewed By' signature enabled" : "'Reviewed By' signature hidden");
+        }
+
+        function renderSignatures() {
+            const toggle = document.getElementById('toggle-reviewed-by');
+            if (toggle) toggle.checked = state.includeReviewedBy !== false;
+
+            const container = document.getElementById('signatures-container');
+            const keys = state.includeReviewedBy !== false ? ['tested', 'reviewed', 'client'] : ['tested', 'client'];
+            container.className = keys.length === 3
+                ? 'grid grid-cols-1 md:grid-cols-3 gap-4'
+                : 'grid grid-cols-1 md:grid-cols-2 gap-4';
+
+            container.innerHTML = keys.map(key => {
+                const s = state.signatures[key];
+                return `
+                <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50 space-y-2.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">${s.role}</h4>
+                    <div class="h-24 bg-white border-2 border-dashed border-slate-300 rounded-lg flex items-center justify-center overflow-hidden relative">
+                        ${s.image ? `<img src="${s.image}" class="max-h-20 max-w-full object-contain">` : `<span class="text-[11px] text-slate-400">No signature</span>`}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="openSigModal('${key}')" class="flex-1 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold">Draw</button>
+                        <label class="flex-1 text-center cursor-pointer px-2 py-1 rounded-lg bg-white border border-slate-300 hover:border-amber-500 text-slate-700 text-[11px] font-semibold">
+                            Upload
+                            <input type="file" accept="image/*" class="hidden" onchange="handleSigUpload('${key}', event)">
+                        </label>
+                        ${s.image ? `<button onclick="clearSig('${key}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-semibold">Clear</button>` : ''}
+                    </div>
+                    <input value="${esc(s.name)}" oninput="updateSigField('${key}','name',this.value)" placeholder="Full Name" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                    <input value="${esc(s.designation)}" oninput="updateSigField('${key}','designation',this.value)" placeholder="Designation / Title" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                    <input type="date" value="${esc(s.date)}" oninput="updateSigField('${key}','date',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                </div>`;
+            }).join('');
+        }
+
+        function updateSigField(key, field, value) {
+            state.signatures[key][field] = value;
+            scheduleSave();
+        }
+
+        function handleSigUpload(key, e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                state.signatures[key].image = ev.target.result;
+                renderSignatures();
+                scheduleSave();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearSig(key) {
+            state.signatures[key].image = '';
+            renderSignatures();
+            scheduleSave();
+        }
+
+        // Signature Draw Pad Modal Logic
+        function openSigModal(key) {
+            activeSigKey = key;
+            document.getElementById('sig-modal-title').textContent = 'Draw Signature — ' + state.signatures[key].role;
+            document.getElementById('sig-modal').classList.remove('hidden');
+            setTimeout(setupSigCanvas, 50);
+        }
+
+        function closeSigModal() {
+            document.getElementById('sig-modal').classList.add('hidden');
+        }
+
+        function setupSigCanvas() {
+            const canvas = document.getElementById('sig-canvas');
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * 2;
+            canvas.height = rect.height * 2;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(2, 2);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            const getPos = e => {
+                const r = canvas.getBoundingClientRect();
+                const pt = e.touches ? e.touches[0] : e;
+                return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+            };
+
+            canvas.onpointerdown = e => {
+                isDrawing = true;
+                const p = getPos(e);
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+            };
+            canvas.onpointermove = e => {
+                if (!isDrawing) return;
+                const p = getPos(e);
+                ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+            };
+            canvas.onpointerup = canvas.onpointerleave = () => { isDrawing = false; };
+        }
+
+        function clearSigCanvas() {
+            const canvas = document.getElementById('sig-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function saveSigCanvas() {
+            const canvas = document.getElementById('sig-canvas');
+            state.signatures[activeSigKey].image = canvas.toDataURL('image/png');
+            closeSigModal();
+            renderSignatures();
+            scheduleSave();
+            showToast('Signature applied');
+        }
+
+        // ==================== STATS ====================
+        function updateStats() {
+            let total = 0, passed = 0, failed = 0;
+            const activeTables = ['rIso', 'opPower'];
+            if (state.enabled.isc) activeTables.push('isc');
+            if (state.enabled.earthTest) activeTables.push('earthRes', 'earthCont');
+            if (state.enabled.dcVoltage) activeTables.push('dcVoc');
+            if (state.enabled.acVoltage) activeTables.push('acVoltage', 'acRiso');
+            if (state.enabled.pqmThd) activeTables.push('pqmThd');
+            if (state.enabled.otherMeas) activeTables.push('otherMeas');
+
+            activeTables.forEach(k => {
+                (state.tables[k] || []).forEach(r => {
+                    const st = getRowStatus(k, r);
+                    if (st === 'PASS') { passed++; total++; }
+                    else if (st === 'FAIL') { failed++; total++; }
+                });
+            });
+
+            const photos = (state.enabled.iuCurve ? state.galleries.iuCurve.length : 0) +
+                           state.galleries.thermal.length +
+                           state.galleries.site.length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-passed').textContent = passed;
+            document.getElementById('stat-failed').textContent = failed;
+            document.getElementById('stat-photos').textContent = photos;
+
+            const badge = document.getElementById('stat-overall-badge');
+            if (total === 0) {
+                badge.textContent = 'DRAFT';
+                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700';
+            } else if (failed > 0) {
+                badge.textContent = 'ISSUES FOUND';
+                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700';
+            } else {
+                badge.textContent = 'ALL PASS';
+                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700';
+            }
+        }
+
+        // ==================== LIVE PREVIEW & WORD EXPORT HTML ====================
+        function buildReportHTML(forWord = false) {
+            const m = state.meta;
+            const tableStyle = forWord ? 'width:100%; border-collapse:collapse; margin-bottom:14px; font-size:11px;' : '';
+            const thStyle = forWord ? 'background:#0f172a; color:#ffffff; border:1px solid #cbd5e1; padding:6px; text-align:left;' : '';
+            const tdStyle = forWord ? 'border:1px solid #cbd5e1; padding:6px;' : '';
+
+            const renderSimpleTable = (title, headers, rowsHtml) => `
+                <div class="print-avoid-break" style="margin-bottom:16px;">
+                    <h3 style="font-size:13px; font-weight:700; color:#0f172a; border-left:4px solid #f59e0b; padding-left:8px; margin:0 0 6px 0;">${title}</h3>
+                    <table class="w-full border-collapse text-xs" style="${tableStyle}">
+                        <thead><tr style="background:#0f172a; color:#fff;">${headers.map(h => `<th class="p-2 border border-slate-300 text-left" style="${thStyle}">${h}</th>`).join('')}</tr></thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>`;
+
+            const statusBadge = st => {
+                const color = st === 'PASS' ? '#047857' : st === 'FAIL' ? '#be123c' : '#475569';
+                const bg = st === 'PASS' ? '#d1fae5' : st === 'FAIL' ? '#ffe4e6' : '#f1f5f9';
+                return `<span style="display:inline-block; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:700; color:${color}; background:${bg};">${st}</span>`;
+            };
+
+            let sections = '';
+
+            // 1. R_iso
+            sections += renderSimpleTable('Insulation Resistance (R_iso)', ['Scope', 'Module / String / ID', 'Test V (DC)', '+ to Earth (MΩ)', '- to Earth (MΩ)', 'Min Limit', 'Status'],
+                state.tables.rIso.map(r => `<tr>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.scope)}</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.label)}</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.testVoltage)} V</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.posEarth)}</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.negEarth)}</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">≥ ${getRisoMinLimit(r.testVoltage).toFixed(1)} MΩ</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('rIso', r))}</td>
+                </tr>`).join('')
+            );
+
+            // 2. Earth Test
+            if (state.enabled.earthTest) {
+                sections += renderSimpleTable('Earth Test — A. Earth Resistance (Ω)', ['Earth Pit / Point', 'Measured (Ω)', 'Limit (Ω)', 'Remarks', 'Status'],
+                    state.tables.earthRes.map(r => `<tr>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.point)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.value)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.limit)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.remarks)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('earthRes', r))}</td>
+                    </tr>`).join('')
+                );
+                sections += renderSimpleTable('Earth Test — B. Continuity / Bonding (Ω)', ['Bonding Point / Structure', 'Measured (Ω)', 'Limit (Ω)', 'Remarks', 'Status'],
+                    state.tables.earthCont.map(r => `<tr>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.point)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.value)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.limit)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.remarks)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('earthCont', r))}</td>
+                    </tr>`).join('')
+                );
+            }
+
+            // 3. DC Voltage
+            if (state.enabled.dcVoltage) {
+                sections += renderSimpleTable('DC Voltage (V_oc)', ['String / ID', 'Measured V_oc (V)', 'Remarks', 'Status'],
+                    state.tables.dcVoc.map(r => `<tr>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.label)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.voc)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.remarks)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('dcVoc', r))}</td>
+                    </tr>`).join('')
+                );
+            }
+
+            // 4. Isc (Optional)
+            if (state.enabled.isc) {
+                sections += renderSimpleTable('Short-Circuit Current (I_sc)', ['String / ID', 'Measured I_sc (A)', 'Remarks', 'Status'],
+                    state.tables.isc.map(r => `<tr>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.label)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.isc)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.remarks)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('isc', r))}</td>
+                    </tr>`).join('')
+                );
+            }
+
+            // 5. Operating Current & Active Power
+            sections += renderSimpleTable('Operating Current & Active Power', ['Inverter / String ID', 'Current (A)', 'Active Power', 'Remarks', 'Status'],
+                state.tables.opPower.map(r => `<tr>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.label)}</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.current)}</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.power)} ${esc(r.unit)}</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.remarks)}</td>
+                    <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('opPower', r))}</td>
+                </tr>`).join('')
+            );
+
+            // 6. AC True RMS Voltage, Frequency & AC R_iso
+            if (state.enabled.acVoltage) {
+                sections += renderSimpleTable(`AC True RMS Voltage & Frequency (${state.acPhaseMode === '3P' ? '3-Phase' : 'Single-Phase'})`, ['Test Point', 'Measured Value', 'Unit', 'Status'],
+                    state.tables.acVoltage.map(r => `<tr>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.point)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.value)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.unit)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('acVoltage', r))}</td>
+                    </tr>`).join('')
+                );
+                sections += renderSimpleTable('AC Insulation Resistance (R_iso — AC Side)', ['Test Point / Circuit', 'Test V (DC)', 'L-PE / L-E (MΩ)', 'N-PE / N-E (MΩ)', 'L-N / L-L (MΩ)', 'Remarks', 'Status'],
+                    (state.tables.acRiso || []).map(r => `<tr>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.point)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.testVoltage)} V</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.lPe)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.nPe)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.lNLl)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.remarks)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('acRiso', r))}</td>
+                    </tr>`).join('')
+                );
+            }
+
+            // 7. PQM TDD I & THD V
+            if (state.enabled.pqmThd) {
+                sections += renderSimpleTable('PQM Harmonic Distortion (TDD I & THD V)', ['Parameter', 'Phase / Point', 'Measured (%)', 'Limit (%)', 'Status'],
+                    state.tables.pqmThd.map(r => `<tr>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.param === 'THD I' ? 'TDD I' : r.param)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.phase)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.value)}%</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.limit)}%</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('pqmThd', r))}</td>
+                    </tr>`).join('')
+                );
+            }
+
+            // 8. Other Measurements
+            if (state.enabled.otherMeas) {
+                sections += renderSimpleTable('Other Measurements', ['Test Name', 'Value', 'Unit', 'Limit / Remarks', 'Status'],
+                    state.tables.otherMeas.map(r => `<tr>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.name)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.value)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.unit)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(r.remarks)}</td>
+                        <td class="p-1.5 border border-slate-300" style="${tdStyle} text-align:center;">${statusBadge(getRowStatus('otherMeas', r))}</td>
+                    </tr>`).join('')
+                );
+            }
+
+            // Galleries
+            const renderGalleryPreview = (title, items) => {
+                if (!items || items.length === 0) return '';
+                if (forWord) {
+                    return `<div style="margin-bottom:16px;">
+                        <h3 style="font-size:13px; font-weight:700; color:#0f172a; border-left:4px solid #f59e0b; padding-left:8px; margin:0 0 8px 0;">${title}</h3>
+                        ${items.map((img, i) => `<div style="border:1px solid #cbd5e1; padding:8px; margin-bottom:10px; text-align:center;">
+                            <img src="${img.src}" style="max-width:480px; max-height:300px; height:auto;">
+                            <p style="font-size:11px; color:#334155; margin:6px 0 0 0;"><strong>#${i+1}:</strong> ${esc(img.comment || '—')}</p>
+                        </div>`).join('')}
+                    </div>`;
+                }
+                return `<div class="print-avoid-break mb-5">
+                    <h3 style="font-size:13px; font-weight:700; color:#0f172a; border-left:4px solid #f59e0b; padding-left:8px; margin:0 0 8px 0;">${title}</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${items.map((img, i) => `<div class="border border-slate-300 rounded-lg overflow-hidden bg-slate-50 print-avoid-break">
+                            <div class="bg-white p-2 flex items-center justify-center"><img src="${img.src}" class="max-h-56 max-w-full object-contain"></div>
+                            <div class="p-2 border-t border-slate-200 text-xs text-slate-700"><strong>#${i+1}:</strong> ${esc(img.comment || '—')}</div>
+                        </div>`).join('')}
+                    </div>
+                </div>`;
+            };
+
+            let galleryHtml = '';
+            if (state.enabled.iuCurve) galleryHtml += renderGalleryPreview('I-U Curve Screenshots', state.galleries.iuCurve);
+            galleryHtml += renderGalleryPreview('Thermal Inspection Photos (IR)', state.galleries.thermal);
+            galleryHtml += renderGalleryPreview('Site Images', state.galleries.site);
+
+            return `
+            <div style="font-family:Inter, Arial, sans-serif; color:#0f172a;">
+                <!-- Report Header -->
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #f59e0b; padding-bottom:12px; margin-bottom:16px;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        ${state.logo ? `<img src="${state.logo}" style="max-height:54px; max-width:140px;">` : ''}
+                        <div>
+                            <h1 style="font-size:18px; font-weight:800; margin:0; color:#0f172a;">${esc(m.reportTitle)}</h1>
+                            <p style="font-size:11px; color:#475569; margin:3px 0 0 0;">Report No: <strong>${esc(m.reportNo)}</strong> &nbsp;|&nbsp; Test Date: <strong>${esc(m.testDate)}</strong> &nbsp;|&nbsp; Eval Mode: <strong>${state.evalMode.toUpperCase()}</strong></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Site & Instrument Summary Table -->
+                <table class="w-full border-collapse text-xs mb-4" style="${tableStyle}">
+                    <tbody>
+                        <tr>
+                            <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700; width:20%;">Client Name</td>
+                            <td class="p-1.5 border border-slate-300" style="${tdStyle} width:30%;">${esc(m.clientName || '—')}</td>
+                            <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700; width:20%;">Site Location</td>
+                            <td class="p-1.5 border border-slate-300" style="${tdStyle} width:30%;">${esc(m.siteLocation || '—')}</td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700;">Plant Capacity</td>
+                            <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(m.plantCapacity || '—')}</td>
+                            <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700;">Inverter Model</td>
+                            <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(m.inverterModel || '—')}</td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700;">Module Model</td>
+                            <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(m.moduleModel || '—')}</td>
+                            <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700;">Serial Numbers</td>
+                            <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(m.serialNumbers || '—')}</td>
+                        </tr>
+                        <tr>
+                            <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700;">Irradiance (W/m²)</td>
+                            <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(m.irradiance || '—')}</td>
+                            <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700;">Ambient / Mod Temp</td>
+                            <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(m.temperature || '—')}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                ${(state.instruments && state.instruments.length > 0) ? `
+                <div class="print-avoid-break" style="margin-bottom:16px;">
+                    <h3 style="font-size:13px; font-weight:700; color:#0f172a; border-left:4px solid #f59e0b; padding-left:8px; margin:0 0 6px 0;">Test Instrument Details</h3>
+                    <table class="w-full border-collapse text-xs" style="${tableStyle}">
+                        <thead>
+                            <tr style="background:#fffbeb; color:#78350f;">
+                                <th class="p-1.5 border border-slate-300 text-left" style="${tdStyle} background:#fffbeb; color:#78350f; font-weight:700;">Brand</th>
+                                <th class="p-1.5 border border-slate-300 text-left" style="${tdStyle} background:#fffbeb; color:#78350f; font-weight:700;">Model</th>
+                                <th class="p-1.5 border border-slate-300 text-left" style="${tdStyle} background:#fffbeb; color:#78350f; font-weight:700;">Serial Number</th>
+                                <th class="p-1.5 border border-slate-300 text-left" style="${tdStyle} background:#fffbeb; color:#78350f; font-weight:700;">Cal Due Date</th>
+                                <th class="p-1.5 border border-slate-300 text-left" style="${tdStyle} background:#fffbeb; color:#78350f; font-weight:700;">Type / Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${state.instruments.map(inst => `<tr>
+                                <td class="p-1.5 border border-slate-300 font-semibold" style="${tdStyle} font-weight:600;">${esc(inst.brand || '—')}</td>
+                                <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(inst.model || '—')}</td>
+                                <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(inst.serial || '—')}</td>
+                                <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(inst.calDate || '—')}</td>
+                                <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(inst.notes || '—')}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>` : ''}
+
+                ${sections}
+                ${galleryHtml}
+
+                <!-- Remarks -->
+                ${m.remarks ? `<div class="print-avoid-break mb-5" style="border:1px solid #cbd5e1; border-radius:6px; padding:10px; background:#f8fafc;">
+                    <h4 style="font-size:11px; font-weight:700; text-transform:uppercase; color:#475569; margin:0 0 4px 0;">Remarks / Observations</h4>
+                    <p style="font-size:12px; margin:0; white-space:pre-wrap;">${esc(m.remarks)}</p>
+                </div>` : ''}
+
+                <!-- Signatures -->
+                <table class="w-full border-collapse text-xs print-avoid-break" style="width:100%; border-collapse:collapse; margin-top:20px;">
+                    <tr>
+                        ${(state.includeReviewedBy !== false ? ['tested', 'reviewed', 'client'] : ['tested', 'client']).map((k, _, arr) => {
+                            const s = state.signatures[k];
+                            const colWidth = arr.length === 3 ? '33.33%' : '50%';
+                            return `<td style="width:${colWidth}; border:1px solid #cbd5e1; padding:10px; vertical-align:top; text-align:center;">
+                                <p style="font-size:10px; font-weight:700; text-transform:uppercase; color:#475569; margin:0 0 6px 0;">${s.role}</p>
+                                <div style="height:56px; display:flex; align-items:center; justify-content:center;">
+                                    ${s.image ? `<img src="${s.image}" style="max-height:50px; max-width:140px;">` : ''}
+                                </div>
+                                <p style="font-size:11px; font-weight:700; margin:4px 0 0 0; border-top:1px solid #94a3b8; padding-top:4px;">${esc(s.name || '________________')}</p>
+                                <p style="font-size:10px; color:#64748b; margin:2px 0 0 0;">${esc(s.designation || '')} ${s.date ? ' | ' + esc(s.date) : ''}</p>
+                            </td>`;
+                        }).join('')}
+                    </tr>
+                </table>
+
+                <!-- Custom Footer -->
+                <p style="text-align:center; font-size:10px; color:#64748b; border-top:1px solid #e2e8f0; margin-top:18px; padding-top:8px;">
+                    ${esc(m.customFooter)}
+                </p>
+            </div>`;
+        }
+
+        function renderPreview() {
+            document.getElementById('report-preview-content').innerHTML = buildReportHTML(false);
+        }
+
+        function printReport() {
+            renderPreview();
+            const wasEdit = state.mode === 'edit';
+            if (wasEdit) switchMode('preview');
+            setTimeout(() => {
+                window.print();
+            }, 150);
+        }
+
+        function exportWordDoc() {
+            const html = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>${esc(state.meta.reportTitle)}</title></head>
+                <body>${buildReportHTML(true)}</body>
+                </html>`;
+            const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(state.meta.reportNo || 'Solar_PV_Report').replace(/[^a-z0-9-_]/gi, '_')}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Word (.doc) report downloaded');
+        }
+
+        // ==================== SAMPLE DATA & CLEAR ====================
+        function loadSampleData() {
+            state.meta = {
+                reportTitle: 'Solar PV System Testing & Commissioning Report',
+                reportNo: 'STP-2026-042',
+                testDate: new Date().toISOString().split('T')[0],
+                clientName: 'Apex Industrial Logistics Park',
+                siteLocation: 'Chennai, Tamil Nadu',
+                plantCapacity: '250 kWp Rooftop',
+                inverterModel: 'Sungrow SG110CX (x2)',
+                moduleModel: 'Waaree 545Wp Mono PERC',
+                serialNumbers: 'INV-A2601844 / INV-A2601845',
+                irradiance: '865',
+                temperature: '31°C Ambient / 47°C Module',
+                remarks: 'All tested strings meet IEC 62446-1 insulation resistance thresholds (≥ 1.0 MΩ). Harmonic distortion (TDD I & THD V) within IEEE 519 limits. Earthing and bonding continuity verified.',
+                customFooter: 'Confidential — Tested with Sonel PV Instruments | Generated by SolarTest Pro'
+            };
+            state.instruments = [
+                { id: uid(), brand: 'Sonel', model: 'PVM-1020', serial: 'SN-PVM-1020-88412', calDate: '2027-03-15', notes: 'PV Multi-function Tester (Riso, Voc, Isc)' },
+                { id: uid(), brand: 'Sonel', model: 'MPI-540', serial: 'SN-MPI-540-31904', calDate: '2027-06-20', notes: 'Power Quality & Earth Resistance' }
+            ];
+            state.tables.rIso = [
+                { id: uid(), scope: 'String', label: 'STR-01', testVoltage: '1000', posEarth: '320', negEarth: '310', status: 'PASS' },
+                { id: uid(), scope: 'String', label: 'STR-02', testVoltage: '1000', posEarth: '295', negEarth: '288', status: 'PASS' },
+                { id: uid(), scope: 'Combiner', label: 'DCB-01', testVoltage: '1000', posEarth: '140', negEarth: '136', status: 'PASS' }
+            ];
+            state.tables.earthRes = [
+                { id: uid(), point: 'Earth Pit EP-01 (DC)', value: '1.8', limit: '5', remarks: 'Good soil moisture', status: 'PASS' },
+                { id: uid(), point: 'Earth Pit EP-02 (AC)', value: '2.1', limit: '5', remarks: 'Within limit', status: 'PASS' }
+            ];
+            state.tables.earthCont = [
+                { id: uid(), point: 'Array Frame to Structure', value: '0.08', limit: '0.2', remarks: 'Verified', status: 'PASS' }
+            ];
+            state.tables.dcVoc = [
+                { id: uid(), label: 'STR-01', voc: '842.5', remarks: 'Normal', status: 'PASS' },
+                { id: uid(), label: 'STR-02', voc: '840.8', remarks: 'Normal', status: 'PASS' }
+            ];
+            state.tables.isc = [
+                { id: uid(), label: 'STR-01', isc: '11.4', remarks: 'Irradiance 865 W/m²', status: 'PASS' },
+                { id: uid(), label: 'STR-02', isc: '11.2', remarks: 'Irradiance 865 W/m²', status: 'PASS' }
+            ];
+            state.tables.opPower = [
+                { id: uid(), label: 'INV-01', current: '148.5', power: '98.4', unit: 'kW', remarks: 'Peak midday', status: 'PASS' },
+                { id: uid(), label: 'INV-02', current: '146.2', power: '96.9', unit: 'kW', remarks: 'Peak midday', status: 'PASS' }
+            ];
+            state.acPhaseMode = '3P';
+            state.tables.acVoltage = [
+                { id: uid(), point: 'L1-N', value: '231.2', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L2-N', value: '230.8', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L3-N', value: '231.5', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L1-L2', value: '400.4', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L2-L3', value: '399.9', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'L3-L1', value: '400.8', unit: 'V', status: 'PASS' },
+                { id: uid(), point: 'Frequency', value: '50.01', unit: 'Hz', status: 'PASS' }
+            ];
+            state.tables.acRiso = [
+                { id: uid(), point: 'Inverter AC Output', testVoltage: '500', lPe: '185', nPe: '190', lNLl: '210', remarks: 'Normal', status: 'PASS' },
+                { id: uid(), point: 'ACDB Feeder Cable', testVoltage: '1000', lPe: '240', nPe: '235', lNLl: '260', remarks: 'Normal', status: 'PASS' }
+            ];
+            state.tables.pqmThd = [
+                { id: uid(), param: 'TDD I', phase: 'L1', value: '2.8', limit: '5', status: 'PASS' },
+                { id: uid(), param: 'TDD I', phase: 'L2', value: '2.9', limit: '5', status: 'PASS' },
+                { id: uid(), param: 'THD V', phase: 'L1', value: '1.7', limit: '5', status: 'PASS' }
+            ];
+            state.signatures.tested.name = 'Arjun Kumar';
+            state.signatures.tested.designation = 'Lead Commissioning Engineer';
+            syncMetaUI();
+            renderInstruments();
+            renderAllTables();
+            renderSignatures();
+            updateStats();
+            saveDraft(false);
+            showToast('Sample PV commissioning data loaded');
+        }
+
+        function openClearModal() { document.getElementById('clear-modal').classList.remove('hidden'); }
+        function closeClearModal() { document.getElementById('clear-modal').classList.add('hidden'); }
+        function confirmClearAll() {
+            state = getDefaultState();
+            localStorage.removeItem(STORAGE_KEY);
+            closeClearModal();
+            initApp();
+            showToast('Report cleared');
+        }
+
+        function esc(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // ==================== AUTH & PAST RECORDS MODAL LOGIC ====================
+        let currentAuthTab = 'signin';
+        let currentUser = null;
+        let savedRecordsList = [];
+        let gateTab = 'signin';
+
+        function switchGateTab(tab) {
+            gateTab = tab;
+            const tIn = document.getElementById('gate-tab-signin');
+            const tUp = document.getElementById('gate-tab-signup');
+            const btn = document.getElementById('gate-submit-btn');
+            if (tab === 'signin') {
+                tIn.className = 'flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm transition';
+                tUp.className = 'flex-1 py-2 rounded-lg text-slate-500 transition';
+                btn.textContent = 'Sign In to SolarTest Pro';
+            } else {
+                tUp.className = 'flex-1 py-2 rounded-lg bg-white text-slate-900 shadow-sm transition';
+                tIn.className = 'flex-1 py-2 rounded-lg text-slate-500 transition';
+                btn.textContent = 'Create Account & Start';
+            }
+            document.getElementById('gate-error-msg').classList.add('hidden');
+        }
+
+        function showGateError(msg) {
+            const el = document.getElementById('gate-error-msg');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function hideStartupGate() {
+            const gate = document.getElementById('startup-auth-gate');
+            if (gate) gate.classList.add('hidden');
+        }
+
+        function showStartupGate() {
+            const gate = document.getElementById('startup-auth-gate');
+            if (gate) gate.classList.remove('hidden');
+            const err = document.getElementById('gate-error-msg');
+            if (err) err.classList.add('hidden');
+        }
+
+        function continueOfflineGuest() {
+            currentUser = { uid: 'guest_offline', email: 'Guest (Offline Mode)', isAnonymous: true, isLocal: true };
+            hideStartupGate();
+            updateAuthModalUI();
+            showToast('Continuing in Offline / Guest Mode');
+        }
+
+        const LOCAL_USERS_KEY = 'solartest_local_users_v1';
+        const LOCAL_SESSION_KEY = 'solartest_local_session_v1';
+        const LOCAL_RECORDS_KEY_PREFIX = 'solartest_local_records_v1_';
+
+        function getLocalUsers() {
+            try { return JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '{}'); } catch { return {}; }
+        }
+        function saveLocalUsers(users) {
+            localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users));
+        }
+        function getLocalRecords(uid) {
+            try { return JSON.parse(localStorage.getItem(LOCAL_RECORDS_KEY_PREFIX + uid) || '[]'); } catch { return []; }
+        }
+        function saveLocalRecords(uid, items) {
+            localStorage.setItem(LOCAL_RECORDS_KEY_PREFIX + uid, JSON.stringify(items));
+        }
+
+        function performLocalAuth(tab, email, password, fromGate = false) {
+            const key = email.toLowerCase();
+            const users = getLocalUsers();
+            if (tab === 'signup') {
+                if (users[key]) {
+                    const msg = 'An account with this email already exists on this device. Please Sign In.';
+                    if (fromGate) showGateError(msg); else showAuthError(msg);
+                    return false;
+                }
+                const uid = 'local_' + Math.random().toString(36).slice(2, 10);
+                users[key] = { uid, email, password };
+                saveLocalUsers(users);
+                currentUser = { uid, email, isAnonymous: false, isLocal: true };
+                localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(currentUser));
+                savedRecordsList = getLocalRecords(uid);
+                updateAuthModalUI();
+                renderRecordsList();
+                if (fromGate) hideStartupGate();
+                closeAuthModal();
+                showToast('Local account created & signed in!');
+                return true;
+            } else {
+                const user = users[key];
+                if (!user || user.password !== password) {
+                    const msg = 'Invalid email or password (local account).';
+                    if (fromGate) showGateError(msg); else showAuthError(msg);
+                    return false;
+                }
+                currentUser = { uid: user.uid, email: user.email, isAnonymous: false, isLocal: true };
+                localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(currentUser));
+                savedRecordsList = getLocalRecords(user.uid);
+                updateAuthModalUI();
+                renderRecordsList();
+                if (fromGate) hideStartupGate();
+                closeAuthModal();
+                showToast('Signed in successfully!');
+                return true;
+            }
+        }
+
+        async function handleGateEmailAuth() {
+            const email = document.getElementById('gate-email').value.trim();
+            const password = document.getElementById('gate-password').value;
+            if (!email || password.length < 6) {
+                showGateError('Enter a valid email and a password of at least 6 characters.');
+                return;
+            }
+            if (window.__cloudAuthAvailable && window.__cloudAuthAction) {
+                const ok = await window.__cloudAuthAction(gateTab, email, password, true);
+                if (ok) hideStartupGate();
+            } else {
+                performLocalAuth(gateTab, email, password, true);
+            }
+        }
+
+        function openAuthModal() {
+            document.getElementById('auth-modal').classList.remove('hidden');
+            updateAuthModalUI();
+            lucide.createIcons();
+        }
+        function closeAuthModal() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        }
+        function switchAuthTab(tab) {
+            currentAuthTab = tab;
+            const tIn = document.getElementById('tab-signin');
+            const tUp = document.getElementById('tab-signup');
+            const btn = document.getElementById('auth-submit-btn');
+            const title = document.getElementById('auth-modal-title');
+            if (tab === 'signin') {
+                tIn.className = 'flex-1 py-1.5 rounded-md bg-white text-slate-900 shadow-sm';
+                tUp.className = 'flex-1 py-1.5 rounded-md text-slate-500';
+                btn.textContent = 'Sign In';
+                title.textContent = 'Account Sign In';
+            } else {
+                tUp.className = 'flex-1 py-1.5 rounded-md bg-white text-slate-900 shadow-sm';
+                tIn.className = 'flex-1 py-1.5 rounded-md text-slate-500';
+                btn.textContent = 'Create Account';
+                title.textContent = 'Create Account';
+            }
+            document.getElementById('auth-error-msg').classList.add('hidden');
+        }
+        function updateAuthModalUI() {
+            const label = document.getElementById('auth-header-label');
+            const loggedInPanel = document.getElementById('auth-logged-in-panel');
+            const formPanel = document.getElementById('auth-form-panel');
+            if (currentUser && !currentUser.isAnonymous) {
+                if (label) label.textContent = currentUser.email ? currentUser.email.split('@')[0] : 'Account';
+                if (loggedInPanel) loggedInPanel.classList.remove('hidden');
+                if (formPanel) formPanel.classList.add('hidden');
+                const emailEl = document.getElementById('auth-user-email');
+                const uidEl = document.getElementById('auth-user-id-display');
+                if (emailEl) emailEl.textContent = currentUser.email || 'Signed In User';
+                if (uidEl) uidEl.textContent = 'ID: ' + currentUser.uid;
+            } else {
+                if (label) label.textContent = 'Sign In';
+                if (loggedInPanel) loggedInPanel.classList.add('hidden');
+                if (formPanel) formPanel.classList.remove('hidden');
+            }
+        }
+        function showAuthError(msg) {
+            const el = document.getElementById('auth-error-msg');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+        async function handleEmailAuth() {
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            if (!email || password.length < 6) {
+                showAuthError('Enter a valid email and a password of at least 6 characters.');
+                return;
+            }
+            if (window.__cloudAuthAvailable && window.__cloudAuthAction) {
+                await window.__cloudAuthAction(currentAuthTab, email, password);
+            } else {
+                performLocalAuth(currentAuthTab, email, password, false);
+            }
+        }
+        async function handleSignOut() {
+            if (currentUser && currentUser.isLocal) {
+                localStorage.removeItem(LOCAL_SESSION_KEY);
+                currentUser = null;
+                savedRecordsList = [];
+                updateAuthModalUI();
+                renderRecordsList();
+                closeAuthModal();
+                showStartupGate();
+                showToast('Signed out');
+                return;
+            }
+            if (window.__cloudSignOut) await window.__cloudSignOut();
+        }
+        function openRecordsModal() {
+            document.getElementById('records-modal').classList.remove('hidden');
+            if (currentUser && currentUser.isLocal) {
+                savedRecordsList = getLocalRecords(currentUser.uid);
+            } else if (window.__refreshCloudRecords) {
+                window.__refreshCloudRecords();
+            }
+            renderRecordsList();
+            lucide.createIcons();
+        }
+        function closeRecordsModal() {
+            document.getElementById('records-modal').classList.add('hidden');
+        }
+        async function saveCurrentToCloud() {
+            if (currentUser && currentUser.isLocal) {
+                try {
+                    const statusBadge = document.getElementById('stat-overall-badge');
+                    const rec = {
+                        id: 'rep_' + Date.now(),
+                        reportNo: state.meta.reportNo || 'Untitled',
+                        clientName: state.meta.clientName || '',
+                        siteLocation: state.meta.siteLocation || '',
+                        testDate: state.meta.testDate || '',
+                        overallStatus: statusBadge ? statusBadge.textContent : 'SAVED',
+                        savedAt: Date.now(),
+                        payload: JSON.stringify(state)
+                    };
+                    const items = getLocalRecords(currentUser.uid);
+                    items.unshift(rec);
+                    saveLocalRecords(currentUser.uid, items);
+                    savedRecordsList = items;
+                    renderRecordsList();
+                    showToast('Report saved to your Past Records (device storage)');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Could not save (try removing very large images)');
+                }
+                return;
+            }
+            if (window.__saveReportToCloud) {
+                await window.__saveReportToCloud();
+            } else {
+                showToast('Please sign in first to save records to your account.');
+            }
+        }
+        function renderRecordsList() {
+            const container = document.getElementById('records-list-container');
+            const note = document.getElementById('records-status-note');
+            if (!currentUser) {
+                note.textContent = 'Sign in to save and sync your past reports across devices.';
+                container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Connecting to account storage...</div>`;
+                return;
+            }
+            note.textContent = currentUser.isAnonymous
+                ? 'Guest session active. Sign in with email to keep records permanently across devices.'
+                : `Synced with ${currentUser.email} (${savedRecordsList.length} record${savedRecordsList.length === 1 ? '' : 's'}).`;
+            if (!savedRecordsList.length) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">No saved reports yet. Click <strong>Save Current Report</strong> above to store this draft.</div>`;
+                return;
+            }
+            container.innerHTML = savedRecordsList.map(rec => `
+                <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50 hover:bg-white transition flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-slate-900 truncate">${esc(rec.reportNo || 'Untitled')}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${esc(rec.overallStatus || 'SAVED')}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 truncate">${esc(rec.clientName || 'No Client')} • ${esc(rec.siteLocation || 'No Site')}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Test Date: ${esc(rec.testDate || '—')} • Saved: ${esc(rec.savedAt ? new Date(rec.savedAt).toLocaleString() : '—')}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="loadCloudRecord('${rec.id}')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-semibold">Load</button>
+                        <button onclick="deleteCloudRecord('${rec.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete record">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+        function loadCloudRecord(recordId) {
+            const rec = savedRecordsList.find(r => r.id === recordId);
+            if (!rec || !rec.payload) return;
+            try {
+                state = JSON.parse(rec.payload);
+                syncMetaUI();
+                renderInstruments();
+                renderOptionalTogglesBar();
+                renderAllTables();
+                renderGalleries();
+                renderSignatures();
+                updateEvalModeUI();
+                updateStats();
+                closeRecordsModal();
+                showToast(`Loaded report ${rec.reportNo || ''}`);
+            } catch (e) {
+                console.error(e);
+                showToast('Could not load this record.');
+            }
+        }
+        async function deleteCloudRecord(recordId) {
+            if (currentUser && currentUser.isLocal) {
+                const items = getLocalRecords(currentUser.uid).filter(r => r.id !== recordId);
+                saveLocalRecords(currentUser.uid, items);
+                savedRecordsList = items;
+                renderRecordsList();
+                showToast('Record deleted');
+                return;
+            }
+            if (window.__deleteCloudRecord) {
+                await window.__deleteCloudRecord(recordId);
+            }
+        }
+
+        // Restore local session on startup if present
+        (function restoreLocalSession() {
+            try {
+                const raw = localStorage.getItem(LOCAL_SESSION_KEY);
+                if (raw) {
+                    const u = JSON.parse(raw);
+                    if (u && u.uid) {
+                        currentUser = u;
+                        savedRecordsList = getLocalRecords(u.uid);
+                        hideStartupGate();
+                        updateAuthModalUI();
+                    }
+                }
+            } catch (e) {}
+        })();
+
+        window.onload = initApp;
+    </script>
+
+    <!-- ==================== CLOUD AUTH & PAST RECORDS MODULE ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'solartest-pro-app';
+        let app, auth, db, unsubRecords = null;
+        window.__cloudAuthAvailable = false;
+
+        try {
+            if (typeof __firebase_config !== 'undefined') {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                window.__cloudAuthAvailable = true;
+
+                const initAuth = async () => {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (err) {
+                        console.warn('Auth init skipped:', err.message);
+                    }
+                };
+                initAuth();
+
+                onAuthStateChanged(auth, (user) => {
+                    window.currentUser = user;
+                    if (typeof updateAuthModalUI === 'function') updateAuthModalUI();
+                    if (user && !user.isAnonymous && typeof hideStartupGate === 'function') {
+                        hideStartupGate();
+                    }
+                    subscribeUserRecords(user);
+                });
+            }
+        } catch (err) {
+            console.warn('Cloud initialization note:', err);
+        }
+
+        function subscribeUserRecords(user) {
+            if (unsubRecords) { unsubRecords(); unsubRecords = null; }
+            if (!db || !user) {
+                window.savedRecordsList = [];
+                if (typeof renderRecordsList === 'function') renderRecordsList();
+                return;
+            }
+            const colRef = collection(db, 'artifacts', appId, 'users', user.uid, 'reports');
+            unsubRecords = onSnapshot(colRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach(d => items.push({ id: d.id, ...d.data() }));
+                items.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+                window.savedRecordsList = items;
+                if (typeof renderRecordsList === 'function') renderRecordsList();
+            });
+        }
+
+        window.__cloudAuthAction = async (tab, email, password, fromGate = false) => {
+            if (!auth) return false;
+            try {
+                if (tab === 'signin') {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    showToast('Signed in successfully');
+                } else {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                    showToast('Account created & signed in');
+                }
+                if (fromGate) hideStartupGate();
+                closeAuthModal();
+                return true;
+            } catch (err) {
+                const msg = err.message || 'Authentication failed.';
+                if (fromGate && typeof showGateError === 'function') showGateError(msg);
+                else showAuthError(msg);
+                return false;
+            }
+        };
+
+        window.__cloudSignOut = async () => {
+            if (!auth) return;
+            await signOut(auth);
+            showToast('Signed out');
+            closeAuthModal();
+            if (typeof showStartupGate === 'function') showStartupGate();
+            await signInAnonymously(auth);
+        };
+
+        window.__refreshCloudRecords = () => {
+            if (auth?.currentUser) subscribeUserRecords(auth.currentUser);
+        };
+
+        window.__saveReportToCloud = async () => {
+            const user = auth?.currentUser;
+            if (!db || !user) {
+                showToast('Please sign in to save reports.');
+                return;
+            }
+            try {
+                const recordId = 'rep_' + Date.now();
+                const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'reports', recordId);
+                const statusBadge = document.getElementById('stat-overall-badge');
+                await setDoc(docRef, {
+                    reportNo: state.meta.reportNo || 'Untitled',
+                    clientName: state.meta.clientName || '',
+                    siteLocation: state.meta.siteLocation || '',
+                    testDate: state.meta.testDate || '',
+                    overallStatus: statusBadge ? statusBadge.textContent : 'SAVED',
+                    savedAt: Date.now(),
+                    payload: JSON.stringify(state)
+                });
+                showToast('Report saved to your Past Records');
+            } catch (err) {
+                console.error(err);
+                showToast('Could not save (try removing very large images)');
+            }
+        };
+
+        window.__deleteCloudRecord = async (recordId) => {
+            const user = auth?.currentUser;
+            if (!db || !user) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'reports', recordId));
+                showToast('Record deleted');
+            } catch (err) {
+                console.error(err);
+                showToast('Could not delete record');
+            }
+        };
+    </script>
+</body>
+</html>
