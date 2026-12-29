@@ -2509,14 +2509,14 @@
                 const raw = localStorage.getItem(LOCAL_SESSION_KEY);
                 if (raw) {
                     const u = JSON.parse(raw);
-                    if (u && u.uid) {
-                        currentUser = u;
-                        savedRecordsList = getLocalRecords(u.uid);
-                        hideStartupGate();
-                        updateAuthModalUI();
-                    }
-                }
-            } catch (e) {}
+        // Always start on the login page (do not auto-bypass with a saved local session)
+        (function ensureLoginGateOnStart() {
+            if (typeof showStartupGate === 'function') {
+                showStartupGate();
+            }
+            if (typeof updateAuthModalUI === 'function') {
+                updateAuthModalUI();
+            }
         })();
 
         window.onload = initApp;
