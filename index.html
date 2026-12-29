@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0f172a">
     <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22SolarTest%20Pro%22%2C%22short_name%22%3A%22SolarTest%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%23f59e0b%22%7D">
-    <title>SolarTest Pro — PV Testing Report Generator (Sonel Edition)</title>
+    <title>SolarTest Pro — PV Testing Report Generator</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Font: Inter -->
@@ -105,7 +104,7 @@
                 </div>
                 <h1 class="text-xl font-extrabold tracking-tight">SolarTest Pro</h1>
                 <p class="text-xs text-slate-300 mt-1">PV Testing &amp; Commissioning Report Generator</p>
-                <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">Sonel Edition • Offline-Ready</span>
+                <span class="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">PV Testing Report Edition • Offline-Ready</span>
             </div>
             <div class="p-6 space-y-4">
                 <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
@@ -149,7 +148,7 @@
                         <div>
                             <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight flex items-center gap-2">
                                 SolarTest Pro
-                                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">Sonel Edition</span>
+                                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">PV Testing Report Edition</span>
                             </h1>
                             <p class="text-[11px] text-slate-400">PV Testing &amp; Commissioning Report Generator</p>
                         </div>
@@ -177,6 +176,8 @@
                     <!-- Global Pass/Fail Mode Toggle -->
                     <button onclick="toggleEvalMode()" id="btn-eval-mode" class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 transition" title="Toggle between automatic limit evaluation and manual Pass/Fail selection">
                         <i data-lucide="sliders" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span>Mode: <strong id="eval-mode-label" class="text-amber-300">AUTO</strong></span>
+                    </button>
                     <button onclick="saveDraft(true)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 transition" title="Save draft to browser storage">
                         <i data-lucide="save" class="w-3.5 h-3.5 text-emerald-400"></i>
                         <span class="hidden sm:inline">Save</span>
@@ -252,12 +253,12 @@
                 </div>
             </div>
 
-            <!-- 1. Branding, Site Info & Sonel Instrument Details -->
+            <!-- 1. Branding, Site Info & Test Instrument Details -->
             <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-4 sm:px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <i data-lucide="building-2" class="w-4 h-4 text-amber-600"></i>
-                        <h2 class="text-sm font-bold text-slate-800">1. Branding, Site Information &amp; Sonel Instrument Details</h2>
+                        <h2 class="text-sm font-bold text-slate-800">1. Branding, Site Information &amp; Test Instrument Details</h2>
                     </div>
                     <span class="text-[11px] text-slate-500" id="autosave-status">Draft auto-saves locally</span>
                 </div>
@@ -348,27 +349,23 @@
                                 <input type="text" data-field="temperature" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., 32°C / 48°C">
                             </div>
                             <div>
-                              <label class="block text-xs font-medium text-slate-600 mb-1">Inclination Angle (°)</label>
-                              <div class="flex gap-2">
-                             <input type="text" id="inclination-angle-input" data-field="inclinationAngle" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., 13°">
-                           <button type="button" id="gps-tilt-btn" onclick="autoCalcInclinationFromGPS()" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold whitespace-nowrap transition-colors">
-                           Use GPS
-                      </button>
-                    </div>
-                     <p id="gps-tilt-status" class="text-[11px] text-slate-500 mt-1">Enter manually or tap Use GPS to auto-calculate.</p>
-                       </div>
-                            <div>
-                               <label class="block text-xs font-medium text-slate-600 mb-1">Inclination Angle (°)</label>
-                            <input type="text" data-field="inclinationAngle" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., 13°">
-                        </div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Inclination Angle (°)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="inclination-angle-input" data-field="inclinationAngle" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="e.g., 13°">
+                                    <button type="button" id="gps-tilt-btn" onclick="autoCalcInclinationFromGPS()" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold whitespace-nowrap transition-colors">
+                                        Use GPS
+                                    </button>
+                                </div>
+                                <p id="gps-tilt-status" class="text-[11px] text-slate-500 mt-1">Enter manually or tap Use GPS to auto-calculate.</p>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Editable Sonel Instrument Details -->
+                    <!-- Editable Test Instrument Details -->
                     <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                             <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
-                                <i data-lucide="gauge" class="w-3.5 h-3.5"></i> Test Instrument Details (Editable — Default: Sonel)
+                                <i data-lucide="gauge" class="w-3.5 h-3.5"></i> Test Instrument Details
                             </h3>
                             <button type="button" onclick="addInstrumentRow()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-semibold shadow-sm transition">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Instrument
@@ -569,13 +566,12 @@
 
     <!-- ==================== APPLICATION SCRIPT ==================== -->
     <script>
-        const STORAGE_KEY = 'solartest_pro_sonel_v1';
+        const STORAGE_KEY = 'solartest_pro_PV Testing Report_v1';
 
-        // Default Application State
         function getDefaultState() {
             return {
                 mode: 'edit',
-                evalMode: 'auto', // 'auto' | 'manual'
+                evalMode: 'auto',
                 logo: '',
                 meta: {
                     reportTitle: 'Solar PV System Testing & Commissioning Report',
@@ -591,11 +587,11 @@
                     temperature: '',
                     inclinationAngle: '',
                     remarks: '',
-                    customFooter: 'Confidential — Generated using SolarTest Pro (Sonel PV Testing Suite)'
+                    customFooter: 'Confidential — Generated using SolarTest Pro (PV Testing Report Suite)'
                 },
                 includeReviewedBy: true,
                 instruments: [
-                    { id: uid(), brand: 'Sonel', model: 'PVM-1020', serial: '', calDate: '', notes: 'PV Multi-function Tester' }
+                    { id: uid(), brand: 'PV Testing Report', model: 'PVM-1020', serial: '', calDate: '', notes: 'PV Multi-function Tester' }
                 ],
                 enabled: {
                     earthTest: true,
@@ -606,11 +602,11 @@
                     otherMeas: false,
                     iuCurve: true
                 },
-                acPhaseMode: '3P', // '1P' | '3P'
+                acPhaseMode: '3P',
                 pqmConfig: {
-                    standard: 'ieee519',      // 'ieee519' (PCC) | 'iec61727' (Inverter Output)
-                    voltageClass: 'lv_1kv',   // 'lv_1kv' (≤ 1 kV -> THD V 8.0%) | 'mv_69kv' (1 kV – 69 kV -> THD V 5.0%)
-                    iscIlRatio: 'lt20'        // 'lt20' | '20to50' | '50to100' | '100to1000' | 'ge1000'
+                    standard: 'ieee519',
+                    voltageClass: 'lv_1kv',
+                    iscIlRatio: 'lt20'
                 },
                 tables: {
                     rIso: [
@@ -644,9 +640,9 @@
                     ]
                 },
                 galleries: {
-                    iuCurve: [],   // { id, src, comment }
-                    thermal: [],   // { id, src, comment }
-                    site: []       // { id, src, comment }
+                    iuCurve: [],
+                    thermal: [],
+                    site: []
                 },
                 signatures: {
                     tested: { role: 'Tested By', name: '', designation: '', date: new Date().toISOString().split('T')[0], image: '' },
@@ -689,11 +685,10 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     const merged = Object.assign(getDefaultState(), parsed);
-                    // Migrate legacy single instrument meta fields into instruments array if needed
                     if (!Array.isArray(parsed.instruments)) {
                         merged.instruments = [{
                             id: uid(),
-                            brand: (parsed.meta && parsed.meta.instBrand) || 'Sonel',
+                            brand: (parsed.meta && parsed.meta.instBrand) || 'PV Testing Report',
                             model: (parsed.meta && parsed.meta.instModel) || 'PVM-1020',
                             serial: (parsed.meta && parsed.meta.instSerial) || '',
                             calDate: (parsed.meta && parsed.meta.instCalDate) || '',
@@ -704,7 +699,7 @@
                         merged.includeReviewedBy = true;
                     }
                     if (!parsed.pqmConfig) {
-                        merged.pqmConfig = { voltageClass: 'lv_1kv', iscIlRatio: 'lt20' };
+                        merged.pqmConfig = { standard: 'ieee519', voltageClass: 'lv_1kv', iscIlRatio: 'lt20' };
                     }
                     return merged;
                 }
@@ -817,7 +812,7 @@
             }
             tbody.innerHTML = list.map((inst, i) => `
                 <tr class="border-t border-amber-100 hover:bg-amber-50/40">
-                    <td class="p-2"><input type="text" value="${esc(inst.brand)}" oninput="updateInstrumentCell(${i}, 'brand', this.value)" class="w-full min-w-[100px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Sonel"></td>
+                    <td class="p-2"><input type="text" value="${esc(inst.brand)}" oninput="updateInstrumentCell(${i}, 'brand', this.value)" class="w-full min-w-[100px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="PV Testing Report"></td>
                     <td class="p-2"><input type="text" value="${esc(inst.model)}" oninput="updateInstrumentCell(${i}, 'model', this.value)" class="w-full min-w-[120px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="PVM-1020"></td>
                     <td class="p-2"><input type="text" value="${esc(inst.serial)}" oninput="updateInstrumentCell(${i}, 'serial', this.value)" class="w-full min-w-[120px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="SN-PVM-xxxx"></td>
                     <td class="p-2"><input type="date" value="${esc(inst.calDate)}" oninput="updateInstrumentCell(${i}, 'calDate', this.value)" class="w-full min-w-[130px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"></td>
@@ -834,7 +829,7 @@
 
         function addInstrumentRow() {
             if (!Array.isArray(state.instruments)) state.instruments = [];
-            state.instruments.push({ id: uid(), brand: 'Sonel', model: '', serial: '', calDate: '', notes: '' });
+            state.instruments.push({ id: uid(), brand: 'PV Testing Report', model: '', serial: '', calDate: '', notes: '' });
             renderInstruments();
             scheduleSave();
             showToast('Instrument row added');
@@ -927,7 +922,6 @@
             if (!state.pqmConfig) state.pqmConfig = { standard: 'ieee519', voltageClass: 'lv_1kv', iscIlRatio: 'lt20' };
             state.pqmConfig[field] = value;
             const lim = getPqmLimits();
-            // Auto-update limits on all existing PQM rows
             (state.tables.pqmThd || []).forEach(r => {
                 r.limit = (r.param === 'TDD I' || r.param === 'THD I')
                     ? lim.tddILimit.toFixed(1)
@@ -936,21 +930,6 @@
             renderAllTables();
             scheduleSave();
             showToast(`${lim.standardLabel} limits updated: TDD I ≤ ${lim.tddILimit.toFixed(1)}%, THD V ≤ ${lim.thdVLimit.toFixed(1)}%`);
-        }
-
-        function setPqmConfig(field, value) {
-            if (!state.pqmConfig) state.pqmConfig = { voltageClass: 'lv_1kv', iscIlRatio: 'lt20' };
-            state.pqmConfig[field] = value;
-            const lim = getPqmLimits();
-            // Auto-update limits on all existing PQM rows
-            (state.tables.pqmThd || []).forEach(r => {
-                r.limit = (r.param === 'TDD I' || r.param === 'THD I')
-                    ? lim.tddILimit.toFixed(1)
-                    : lim.thdVLimit.toFixed(1);
-            });
-            renderAllTables();
-            scheduleSave();
-            showToast(`IEEE 519-2022 limits updated: TDD I ≤ ${lim.tddILimit.toFixed(1)}%, THD V ≤ ${lim.thdVLimit.toFixed(1)}%`);
         }
 
         function updateEvalModeUI() {
@@ -962,7 +941,17 @@
             if (sel) sel.value = state.evalMode;
         }
 
-        // Auto-Evaluation Logic
+        // Parse numeric MΩ value even if user enters "> 200", "1.5 MΩ", "1,20", etc.
+        function parseRisoNumber(val) {
+            if (val === null || val === undefined) return NaN;
+            const s = String(val).trim();
+            if (!s) return NaN;
+            const cleaned = s.replace(/,/g, '.');
+            const match = cleaned.match(/-?\d+(\.\d+)?/);
+            return match ? parseFloat(match[0]) : NaN;
+        }
+
+        // Auto-Evaluation Logic (IEC 62446-1: >= Min Limit is PASS, < Min Limit is FAIL)
         function getRisoMinLimit(testVoltage) {
             return String(testVoltage) === '250' ? 0.5 : 1.0;
         }
@@ -971,36 +960,35 @@
             if (state.evalMode === 'manual') return row.status || 'PASS';
 
             if (tableKey === 'rIso') {
-                const p = parseFloat(row.posEarth);
-                const n = parseFloat(row.negEarth);
+                const p = parseRisoNumber(row.posEarth);
+                const n = parseRisoNumber(row.negEarth);
                 if (isNaN(p) && isNaN(n)) return 'N/A';
                 const minLim = getRisoMinLimit(row.testVoltage);
-                const pOk = isNaN(p) || p >= minLim;
-                const nOk = isNaN(n) || n >= minLim;
-                return (pOk && nOk) ? 'PASS' : 'FAIL';
+                const pFail = !isNaN(p) && p < minLim;
+                const nFail = !isNaN(n) && n < minLim;
+                return (pFail || nFail) ? 'FAIL' : 'PASS';
             }
             if (tableKey === 'acRiso') {
-                const lpe = parseFloat(row.lPe);
-                const npe = parseFloat(row.nPe);
-                const lnll = parseFloat(row.lNLl);
+                const lpe = parseRisoNumber(row.lPe);
+                const npe = parseRisoNumber(row.nPe);
+                const lnll = parseRisoNumber(row.lNLl);
                 if (isNaN(lpe) && isNaN(npe) && isNaN(lnll)) return 'N/A';
-                const ok1 = isNaN(lpe) || lpe >= 1.0;
-                const ok2 = isNaN(npe) || npe >= 1.0;
-                const ok3 = isNaN(lnll) || lnll >= 1.0;
-                return (ok1 && ok2 && ok3) ? 'PASS' : 'FAIL';
+                const anyFail = (!isNaN(lpe) && lpe < 1.0) || (!isNaN(npe) && npe < 1.0) || (!isNaN(lnll) && lnll < 1.0);
+                return anyFail ? 'FAIL' : 'PASS';
             }
             if (tableKey === 'earthRes' || tableKey === 'earthCont') {
-                const val = parseFloat(row.value);
-                const lim = parseFloat(row.limit);
+                const val = parseRisoNumber(row.value);
+                const lim = parseRisoNumber(row.limit);
                 if (isNaN(val)) return 'N/A';
                 if (!isNaN(lim)) return val <= lim ? 'PASS' : 'FAIL';
                 return 'PASS';
             }
             if (tableKey === 'pqmThd') {
-                const val = parseFloat(row.value);
+                const val = parseRisoNumber(row.value);
                 const limInfo = getPqmLimits();
                 const defaultLim = (row.param === 'TDD I' || row.param === 'THD I') ? limInfo.tddILimit : limInfo.thdVLimit;
-                const lim = !isNaN(parseFloat(row.limit)) ? parseFloat(row.limit) : defaultLim;
+                const parsedLim = parseRisoNumber(row.limit);
+                const lim = !isNaN(parsedLim) ? parsedLim : defaultLim;
                 if (isNaN(val)) return 'N/A';
                 return val <= lim ? 'PASS' : 'FAIL';
             }
@@ -1084,6 +1072,7 @@
             const pqmLim = getPqmLimits();
             const defaults = {
                 rIso: { id: uid(), scope: 'String', label: `STR-0${n}`, testVoltage: '1000', posEarth: '', negEarth: '', status: 'PASS' },
+                acRiso: { id: uid(), point: `AC Circuit ${n}`, testVoltage: '500', lPe: '', nPe: '', lNLl: '', remarks: '', status: 'PASS' },
                 earthRes: { id: uid(), point: `Earth Pit EP-0${n}`, value: '', limit: '5', remarks: '', status: 'PASS' },
                 earthCont: { id: uid(), point: `Bonding Point B-0${n}`, value: '', limit: '0.2', remarks: '', status: 'PASS' },
                 dcVoc: { id: uid(), label: `STR-0${n}`, voc: '', remarks: '', status: 'PASS' },
@@ -1166,8 +1155,8 @@
                                     <option value="1000" ${r.testVoltage==='1000'?'selected':''}>1000 V</option>
                                     <option value="1500" ${r.testVoltage==='1500'?'selected':''}>1500 V</option>
                                 </select></td>
-                                <td class="p-2"><input type="number" step="any" value="${esc(r.posEarth)}" oninput="updateCell('rIso',${i},'posEarth',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 250"></td>
-                                <td class="p-2"><input type="number" step="any" value="${esc(r.negEarth)}" oninput="updateCell('rIso',${i},'negEarth',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 240"></td>
+                                <td class="p-2"><input type="text" value="${esc(r.posEarth)}" oninput="updateCell('rIso',${i},'posEarth',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 250"></td>
+                                <td class="p-2"><input type="text" value="${esc(r.negEarth)}" oninput="updateCell('rIso',${i},'negEarth',this.value)" class="w-full min-w-[90px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="e.g. 240"></td>
                                 <td class="p-2 text-center text-xs font-semibold text-slate-600 whitespace-nowrap">≥ ${getRisoMinLimit(r.testVoltage).toFixed(1)} MΩ</td>
                                 <td class="p-2 text-center" id="status_rIso_${i}">${renderStatusCell('rIso', r, i)}</td>
                                 <td class="p-2 text-center">${delBtn('rIso', i)}</td>
@@ -1383,9 +1372,9 @@
                                                 <option value="500" ${r.testVoltage==='500'?'selected':''}>500 V</option>
                                                 <option value="1000" ${r.testVoltage==='1000'?'selected':''}>1000 V</option>
                                             </select></td>
-                                            <td class="p-2"><input type="number" step="any" value="${esc(r.lPe)}" oninput="updateCell('acRiso',${i},'lPe',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="MΩ"></td>
-                                            <td class="p-2"><input type="number" step="any" value="${esc(r.nPe)}" oninput="updateCell('acRiso',${i},'nPe',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="MΩ"></td>
-                                            <td class="p-2"><input type="number" step="any" value="${esc(r.lNLl)}" oninput="updateCell('acRiso',${i},'lNLl',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="MΩ"></td>
+                                            <td class="p-2"><input type="text" value="${esc(r.lPe)}" oninput="updateCell('acRiso',${i},'lPe',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="MΩ"></td>
+                                            <td class="p-2"><input type="text" value="${esc(r.nPe)}" oninput="updateCell('acRiso',${i},'nPe',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="MΩ"></td>
+                                            <td class="p-2"><input type="text" value="${esc(r.lNLl)}" oninput="updateCell('acRiso',${i},'lNLl',this.value)" class="w-full min-w-[85px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="MΩ"></td>
                                             <td class="p-2"><input value="${esc(r.remarks)}" oninput="updateCell('acRiso',${i},'remarks',this.value)" class="w-full min-w-[110px] px-2 py-1.5 rounded-lg border border-slate-300 text-xs" placeholder="Remarks"></td>
                                             <td class="p-2 text-center" id="status_acRiso_${i}">${renderStatusCell('acRiso', r, i)}</td>
                                             <td class="p-2 text-center">${delBtn('acRiso', i)}</td>
@@ -1665,7 +1654,6 @@
             scheduleSave();
         }
 
-        // Signature Draw Pad Modal Logic
         function openSigModal(key) {
             activeSigKey = key;
             document.getElementById('sig-modal-title').textContent = 'Draw Signature — ' + state.signatures[key].role;
@@ -1978,8 +1966,8 @@
                             <td class="p-1.5 border border-slate-300" style="${tdStyle}">${esc(m.temperature || '—')}</td>
                         </tr>
                         <tr>
-                           <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700;">Inclination Angle (°)</td>
-                           <td class="p-1.5 border border-slate-300" style="${tdStyle}" colspan="3">${esc(m.inclinationAngle || '—')}</td>
+                            <td class="p-1.5 border border-slate-300 bg-slate-100 font-bold" style="${tdStyle} background:#f1f5f9; font-weight:700;">Inclination Angle (°)</td>
+                            <td class="p-1.5 border border-slate-300" style="${tdStyle}" colspan="3">${esc(m.inclinationAngle || '—')}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -2074,45 +2062,47 @@
             showToast('Word (.doc) report downloaded');
         }
 
-        // ==================== SAMPLE DATA & CLEAR ====================
+        // ==================== GPS INCLINATION ANGLE ====================
         function autoCalcInclinationFromGPS() {
-    const btn = document.getElementById('gps-tilt-btn');
-    const status = document.getElementById('gps-tilt-status');
-    const input = document.getElementById('inclination-angle-input') || document.querySelector('[data-field="inclinationAngle"]');
+            const btn = document.getElementById('gps-tilt-btn');
+            const status = document.getElementById('gps-tilt-status');
+            const input = document.getElementById('inclination-angle-input') || document.querySelector('[data-field="inclinationAngle"]');
 
-    if (!navigator.geolocation) {
-        if (status) status.textContent = 'GPS not supported on this device. Please enter manually.';
-        return;
-    }
-
-    if (btn) btn.disabled = true;
-    if (status) status.textContent = 'Getting GPS location...';
-
-    navigator.geolocation.getCurrentPosition(
-        (pos) => {
-            const lat = pos.coords.latitude;
-            const recommendedTilt = Math.round(Math.abs(lat));
-            const facing = lat >= 0 ? 'South' : 'North';
-            const value = `${recommendedTilt}° (facing ${facing})`;
-
-            if (input) {
-                input.value = value;
-                input.dispatchEvent(new Event('input', { bubbles: true }));
+            if (!navigator.geolocation) {
+                if (status) status.textContent = 'GPS not supported on this device. Please enter manually.';
+                return;
             }
-            if (typeof state !== 'undefined' && state.meta) {
-                state.meta.inclinationAngle = value;
-                if (typeof saveState === 'function') saveState();
-            }
-            if (status) status.textContent = `Auto-set from GPS latitude ${lat.toFixed(2)}°.`;
-            if (btn) btn.disabled = false;
-        },
-        (err) => {
-            if (status) status.textContent = `GPS error (${err.message}). Please enter manually.`;
-            if (btn) btn.disabled = false;
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
-}
+
+            if (btn) btn.disabled = true;
+            if (status) status.textContent = 'Getting GPS location...';
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude;
+                    const recommendedTilt = Math.round(Math.abs(lat));
+                    const facing = lat >= 0 ? 'South' : 'North';
+                    const value = `${recommendedTilt}° (facing ${facing})`;
+
+                    if (input) {
+                        input.value = value;
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    if (typeof state !== 'undefined' && state.meta) {
+                        state.meta.inclinationAngle = value;
+                        if (typeof scheduleSave === 'function') scheduleSave();
+                    }
+                    if (status) status.textContent = `Auto-set from GPS latitude ${lat.toFixed(2)}°.`;
+                    if (btn) btn.disabled = false;
+                },
+                (err) => {
+                    if (status) status.textContent = `GPS error (${err.message}). Please enter manually.`;
+                    if (btn) btn.disabled = false;
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+
+        // ==================== SAMPLE DATA & CLEAR ====================
         function loadSampleData() {
             state.meta = {
                 reportTitle: 'Solar PV System Testing & Commissioning Report',
@@ -2128,11 +2118,11 @@
                 temperature: '31°C Ambient / 47°C Module',
                 inclinationAngle: '13°',
                 remarks: 'All tested strings meet IEC 62446-1 insulation resistance thresholds (≥ 1.0 MΩ). Harmonic distortion (TDD I & THD V) within IEEE 519 limits. Earthing and bonding continuity verified.',
-                customFooter: 'Confidential — Tested with Sonel PV Instruments | Generated by SolarTest Pro'
+                customFooter: 'Confidential — Tested with PV Testing Report PV Instruments | Generated by SolarTest Pro'
             };
             state.instruments = [
-                { id: uid(), brand: 'Sonel', model: 'PVM-1020', serial: 'SN-PVM-1020-88412', calDate: '2027-03-15', notes: 'PV Multi-function Tester (Riso, Voc, Isc)' },
-                { id: uid(), brand: 'Sonel', model: 'MPI-540', serial: 'SN-MPI-540-31904', calDate: '2027-06-20', notes: 'Power Quality & Earth Resistance' }
+                { id: uid(), brand: 'PV Testing Report', model: 'PVM-1020', serial: 'SN-PVM-1020-88412', calDate: '2027-03-15', notes: 'PV Multi-function Tester (Riso, Voc, Isc)' },
+                { id: uid(), brand: 'PV Testing Report', model: 'MPI-540', serial: 'SN-MPI-540-31904', calDate: '2027-06-20', notes: 'Power Quality & Earth Resistance' }
             ];
             state.tables.rIso = [
                 { id: uid(), scope: 'String', label: 'STR-01', testVoltage: '1000', posEarth: '320', negEarth: '310', status: 'PASS' },
@@ -2542,9 +2532,23 @@
         let app, auth, db, unsubRecords = null;
         window.__cloudAuthAvailable = false;
 
+        // PASTE YOUR FIREBASE WEB CONFIG HERE TO ENABLE ONLINE LOGIN & CLOUD SYNC:
+        const ONLINE_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyC6eetybqvdzZp5tXO4zOT2deVRtsb3-ms",
+            authDomain: "solartest-pro.firebaseapp.com",
+            projectId: "solartest-pro",
+            storageBucket: "solartest-pro.firebasestorage.app",
+            messagingSenderId: "538584584968",
+            appId: "1:538584584968:web:2bf7f3fbf63c3ef34912bd",
+            measurementId: "G-BXDMYEB6RH"
+        };
+
         try {
-            if (typeof __firebase_config !== 'undefined') {
-                const firebaseConfig = JSON.parse(__firebase_config);
+            const firebaseConfig = (typeof __firebase_config !== 'undefined')
+                ? JSON.parse(__firebase_config)
+                : ONLINE_FIREBASE_CONFIG;
+
+            if (firebaseConfig && firebaseConfig.apiKey) {
                 app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
@@ -2554,7 +2558,7 @@
                     try {
                         if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                             await signInWithCustomToken(auth, __initial_auth_token);
-                        } else {
+                        } else if (!auth.currentUser) {
                             await signInAnonymously(auth);
                         }
                     } catch (err) {
@@ -2565,6 +2569,7 @@
 
                 onAuthStateChanged(auth, (user) => {
                     window.currentUser = user;
+                    if (typeof currentUser !== 'undefined') currentUser = user;
                     if (typeof updateAuthModalUI === 'function') updateAuthModalUI();
                     if (user && !user.isAnonymous && typeof hideStartupGate === 'function') {
                         hideStartupGate();
